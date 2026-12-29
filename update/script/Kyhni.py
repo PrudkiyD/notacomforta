@@ -11,8 +11,9 @@ logger = logging.getLogger(__name__)
 
 
 def get_seria_komfortmebli():
+    logger.info('get_seria_komfortmebli: початок імпорту')
     path = File.objects.get(id=1).files
-    logger.info(path)
+    logger.info('Файл: %s', path)
     book = openpyxl.load_workbook(filename=path)
     sheet = book.worksheets[0]
     cards = []
@@ -144,10 +145,10 @@ def get_seria_komfortmebli():
                 'price':price
             })
 
-            logger.info(prom, '-->', name, '->', price)
+            logger.info('Зчитано товар: %s, ціна %s (external_id=%s)', name, price, prom)
 
             for img in img_list:
-                logger.info(f"->{img} \n")
+                logger.debug('Зображення: %s', img)
                 try:
                     img_name = img.split('/')[len(img.split('/')) - 1]
                     img_cards.append({
@@ -157,16 +158,16 @@ def get_seria_komfortmebli():
                     })
 
                 except Exception as ex:
-                    logger.info(f'error->{ex} \n')
+                    logger.warning('Не вдалося обробити посилання на зображення: %s', img, exc_info=True)
 
             
-            logger.info('-------------------------')
     
 
     #Додаємо записи в базу
 
     stock = []
 
+    logger.info('Зчитано: товарів %s', len(cards))
     for item in cards:
         category = Category.objects.get(id=2)
         manufacturer = 1
@@ -188,7 +189,7 @@ def get_seria_komfortmebli():
                 price.price = item['price']
                 price.save()
 
-                logger.info('old', product[0].name)
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
                 
 
@@ -230,6 +231,7 @@ def get_seria_komfortmebli():
                                 is_main=main_img
                             )
                         except:
+                            logger.warning('Не вдалося завантажити зображення, зберігаємо посилання: %s', i['url'], exc_info=True)
                             images_product = ProductImage.objects.create(
                                 product=product,
                                 image=str(i['url']),
@@ -241,7 +243,7 @@ def get_seria_komfortmebli():
 
                 product.save()
 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
                 
 
@@ -249,7 +251,7 @@ def get_seria_komfortmebli():
 
         except Exception as ex:
             
-            logger.info("Помилка при оновленню товара: ", ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
             
 
     #Видаляємо товар якого немає в наявності
@@ -262,12 +264,14 @@ def get_seria_komfortmebli():
 
             
 
-            logger.info('Видалино: ', product.name)
+            logger.info('Видалено товар: %s (external_id=%s)', product.name, product.external_id)
+
+    logger.info('get_seria_komfortmebli: імпорт завершено, актуальних товарів: %s', len(stock))
 
 
 
 def get_seri_svitmebliv():
-    logger.info('Кухні ...')
+    logger.info('get_seri_svitmebliv: початок імпорту')
     src_url = File.objects.get(id=2).url
     source = requests.get(src_url, headers=HEADERS).text
     soup = BeautifulSoup(source, 'html.parser')
@@ -275,7 +279,7 @@ def get_seri_svitmebliv():
     img_cards = []
 
     #Збираєм пагінацію
-    logger.info('Збираєм пагінацію ...')
+    logger.info('Збираємо пагінацію')
     items = soup.find_all('a', class_='pagination__link')
     pag_list = [src_url,]
     for i in items:
@@ -284,10 +288,10 @@ def get_seri_svitmebliv():
         if pag not in pag_list:
             pag_list.append(pag)
     
-    logger.info(pag_list)
+    logger.info('Знайдено сторінок: %s', len(pag_list))
 
     #Збираємо посилання на товар
-    logger.info('Збираємо посилання на товар ...')
+    logger.info('Збираємо посилання на товари')
     prod_list = []
     check_list =[]
     for p in pag_list:
@@ -307,12 +311,12 @@ def get_seri_svitmebliv():
                     'link':link
                 })
 
-    logger.info(prod_list)
+    logger.info('Знайдено посилань на товари: %s', len(prod_list))
 
     #Збираємо інформацію про товар
-    logger.info('Збираємо інформацію про товар ...')
+    logger.info('Збираємо інформацію про товари')
     for p in prod_list:
-        logger.info(p['link'])
+        logger.info('Читаємо товар: %s', p['link'])
         source = requests.get(p['link'], headers=HEADERS).text
         soup = BeautifulSoup(source, 'html.parser')
 
@@ -341,10 +345,11 @@ def get_seri_svitmebliv():
         time.sleep(1)
 
     #Додаємо записи в базу
-    logger.info('Додаємо записи в базу ...')
+    logger.info('Додаємо записи в базу')
     stock = []
     external_category = 'get_seri_svitmebliv'
 
+    logger.info('Зчитано: товарів %s', len(cards))
     for item in cards:
         category = Category.objects.get(id=2)
         manufacturer = 2
@@ -361,7 +366,7 @@ def get_seri_svitmebliv():
             )
 
             if product.exists():
-                logger.info('old', product[0].name)
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
                 
 
@@ -403,6 +408,7 @@ def get_seri_svitmebliv():
                                 is_main=main_img
                             )
                         except:
+                            logger.warning('Не вдалося завантажити зображення, зберігаємо посилання: %s', i['url'], exc_info=True)
                             images_product = ProductImage.objects.create(
                                 product=product,
                                 image=str(i['url']),
@@ -414,7 +420,7 @@ def get_seri_svitmebliv():
 
                 product.save()
 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
                 
 
@@ -422,7 +428,7 @@ def get_seri_svitmebliv():
 
         except Exception as ex:
             
-            logger.info("Помилка при оновленню товара: ", ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
             
 
     #Видаляємо товар якого немає в наявності
@@ -435,4 +441,6 @@ def get_seri_svitmebliv():
 
             
 
-            logger.info('Видалино: ', product.name)
+            logger.info('Видалено товар: %s (external_id=%s)', product.name, product.external_id)
+
+    logger.info('get_seri_svitmebliv: імпорт завершено, актуальних товарів: %s', len(stock))

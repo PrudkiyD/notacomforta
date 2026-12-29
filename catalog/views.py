@@ -6,6 +6,9 @@ from page.models import Page, Element
 from django.db.models import Q
 import random
 import re
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 def catalog(request):
@@ -114,6 +117,7 @@ def category(request, category, subcategory=None):
         height_list = sorted(height_list, key=lambda x: (x is not None, x))
         depth_list = sorted(depth_list, key=lambda x: (x is not None, x))
     except:
+        logger.warning('Не вдалося відсортувати розміри для фільтра: category=%s', category, exc_info=True)
         pass
 
     return render(request, 'catalog.html', {
@@ -256,6 +260,7 @@ def product(request, product_id, price=None):
     try:
         imgseo = item.images.filter(is_main=True).first().image
     except:
+        logger.debug('У товару немає головного зображення: product_id=%s', product_id, exc_info=True)
         imgseo = ''
 
     return render(request, 'product-page.html', {

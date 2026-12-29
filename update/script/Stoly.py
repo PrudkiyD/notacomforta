@@ -12,8 +12,9 @@ logger = logging.getLogger(__name__)
 
 
 def get_stoly_neman():
+    logger.info('get_stoly_neman: початок імпорту')
     path =File.objects.get(id=24).files
-    logger.info(path)
+    logger.info('Файл: %s', path)
     book = openpyxl.load_workbook(filename=path)
     sheet = book.worksheets[0]
     cards = []
@@ -51,7 +52,7 @@ def get_stoly_neman():
                 'des_ru': des_ru,
             })
 
-            logger.info(prom, name)
+            logger.info('Зчитано товар: %s (external_id=%s)', name, prom)
             #logger.info(size)
             #logger.info(price)
             
@@ -66,6 +67,7 @@ def get_stoly_neman():
                     'price': price,
                 })
             except:
+                logger.debug('Розмір не розпізнано повністю: %s', size, exc_info=True)
                 size_cards.append({
                     'id': prod_id,
                     'option': None,
@@ -88,9 +90,8 @@ def get_stoly_neman():
                     #logger.info(img_name)
 
                 except Exception as ex:
-                    logger.info(f'///{ex}')
+                    logger.warning('Не вдалося обробити посилання на зображення: %s', img, exc_info=True)
             
-            logger.info('-'*50)
 
 
     #Оновлюємо ціни
@@ -98,6 +99,7 @@ def get_stoly_neman():
 
     stock = []
 
+    logger.info('Зчитано: товарів %s, цін %s', len(cards), len(size_cards))
     for item in cards:
         category = Category.objects.get(id=12)
         manufacturer = 10
@@ -126,7 +128,7 @@ def get_stoly_neman():
 
                         index += 1
 
-                logger.info('old', product[0].name)
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
                 
 
@@ -179,6 +181,7 @@ def get_stoly_neman():
                                 is_main=main_img
                             )
                         except:
+                            logger.warning('Не вдалося завантажити зображення, зберігаємо посилання: %s', i['url'], exc_info=True)
                             images_product = ProductImage.objects.create(
                                 product=product,
                                 image=str(i['url']),
@@ -190,7 +193,7 @@ def get_stoly_neman():
 
                 product.save()
 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
                 
 
@@ -198,7 +201,7 @@ def get_stoly_neman():
 
         except Exception as ex:
             
-            logger.info(ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
     
     #Видаляємо товар якого немає в наявності
     products = Product.objects.filter(external_category=external_category)
@@ -210,18 +213,21 @@ def get_stoly_neman():
 
             
 
-            logger.info( product.name)
+            logger.info('Видалено товар: %s (external_id=%s)', product.name, product.external_id)
+
+    logger.info('get_stoly_neman: імпорт завершено, актуальних товарів: %s', len(stock))
 
 
 def get_stoly_matrolux():
+    logger.info('get_stoly_matrolux: початок імпорту')
     img_cards = []
     cards = []
     size_cards = []
 
-    logger.info('Start ...')
+    logger.info('Завантажуємо фід')
     req = requests.get(File.objects.get(id=4).url, headers=HEADERS)  
     src = req.text
-    logger.info('Get src ---///')
+    logger.info('Фід отримано: статус %s, %s символів', req.status_code, len(src))
     soup = BeautifulSoup(src, 'xml')
     item = soup.find_all('entry')
 
@@ -271,8 +277,7 @@ def get_stoly_matrolux():
 
                     if update:
 
-                        logger.info(title)
-                        logger.info('-'*50)
+                        logger.info('Зчитано товар: %s', title)
 
                         cards.append({
                             'prom':product_id,
@@ -302,17 +307,16 @@ def get_stoly_matrolux():
                                 
 
                             except Exception as ex:
-                                logger.info(f'///-------{ex}---------///')
+                                logger.warning('Не вдалося обробити посилання на зображення: %s', img, exc_info=True)
                         
 
                     
 
         except Exception as ex:
-            logger.info('-'*50)
-            logger.info(ex)
-            logger.info('-'*50)
+            logger.warning('Помилка при читанні товару з фіда (id=%s)', i.get('id'), exc_info=True)
 
     #Додаємо записи в базу
+    logger.info('Зчитано: товарів %s, цін %s', len(cards), len(size_cards))
     for item in cards:
         category = Category.objects.get(id=12)
         manufacturer = 3
@@ -343,7 +347,7 @@ def get_stoly_matrolux():
 
                         index += 1
 
-                logger.info('old', product[0].name)
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
                 
 
@@ -397,8 +401,9 @@ def get_stoly_matrolux():
                                 image=str(i['img']),
                                 is_main=main_img
                             )
-                            logger.info(f"Завантажено: {i['url']}")
+                            logger.debug('Завантажено зображення: %s', i['url'])
                         except:
+                            logger.warning('Не вдалося завантажити зображення, зберігаємо посилання: %s', i['url'], exc_info=True)
                             images_product = ProductImage.objects.create(
                                 product=product,
                                 image=str(i['url']),
@@ -410,19 +415,21 @@ def get_stoly_matrolux():
 
                 
 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
                 
 
         except Exception as ex:
             
-            logger.info(ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
+
+    logger.info('get_stoly_matrolux: імпорт завершено')
 
 
 def get_stoly_modul_lux():
-    logger.info("Столи модуль люкс")
+    logger.info('get_stoly_modul_lux: початок імпорту')
     path = File.objects.get(id=27).files
-    logger.info(path)
+    logger.info('Файл: %s', path)
     book = openpyxl.load_workbook(filename=path)
     sheet = book.worksheets[0]
     prod_id = 0
@@ -446,6 +453,7 @@ def get_stoly_modul_lux():
                 try:
                     price = str(round(float(sheet[r][3].value)))
                 except:
+                    logger.debug('Ціну не розпізнано (рядок %s)', r, exc_info=True)
                     price = ''
 
                 size = size.split('*')
@@ -472,7 +480,7 @@ def get_stoly_modul_lux():
 
                     prod_id += 1
 
-                    logger.info(f"{prod_id} {name} {size} {price}")
+                    logger.info('Зчитано товар №%s: %s, розмір %s, ціна %s', prod_id, name, size, price)
 
     for r in range(sheet.max_row):
         r += 1
@@ -490,6 +498,7 @@ def get_stoly_modul_lux():
                 try:
                     price = str(round(float(sheet[r][3].value)))
                 except:
+                    logger.debug('Ціну не розпізнано (рядок %s)', r, exc_info=True)
                     price = ''
 
                 size = size.split('*')
@@ -516,9 +525,10 @@ def get_stoly_modul_lux():
 
                     prod_id += 1
 
-                    logger.info(f"{prod_id} {name} {size} {price}")
+                    logger.info('Зчитано товар №%s: %s, розмір %s, ціна %s', prod_id, name, size, price)
 
     # Додаємо записи в базу
+    logger.info('Зчитано: товарів %s, цін %s', len(cards), len(size_cards))
     for item in cards:
         category = Category.objects.get(id=12)
         manufacturer = 22
@@ -545,7 +555,7 @@ def get_stoly_modul_lux():
 
                         index += 1
 
-                logger.info(f"old {product[0].name}")
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
             # Додаємо новий товар
             else:
@@ -578,13 +588,16 @@ def get_stoly_modul_lux():
 
                         main_price = False
 
-                logger.info(f"new {item['name']}")
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
         except Exception as ex:
-            logger.exception(ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
+
+    logger.info('get_stoly_modul_lux: імпорт завершено')
 
 
 def get_stoly_jam():
+    logger.info('get_stoly_jam: початок імпорту')
     cards = []
     size_cards = []
     img_cards = []
@@ -601,16 +614,16 @@ def get_stoly_jam():
 
     if match:
         default_hash = match.group(1)
-        logger.info(f"defaultHash: {default_hash}")
+        logger.info('Знайдено defaultHash: %s', default_hash)
     else:
-        logger.info("Хеш не знайдено")
+        logger.warning('defaultHash на сторінці не знайдено')
 
     cookies = {
         "challenge_passed": default_hash
         }
 
     # Забераємо пагенацію
-    logger.info("Забераємо пагенацію")
+    logger.info('Збираємо пагінацію')
     try:
         for p in pag_list:
             source = requests.get(p,headers=HEADERS, cookies=cookies).text
@@ -624,15 +637,15 @@ def get_stoly_jam():
 
                     if pag not in pag_list:
                         pag_list.append(pag)
-                        logger.info(pag)
+                        logger.info('Знайдено сторінку: %s', pag)
     except Exception as ex:
-        logger.info(ex)
+        logger.warning('Помилка при зборі пагінації', exc_info=True)
 
 
     # Забераємо посилання на товар
-    logger.info("Забераємо посилання на товар")
+    logger.info('Збираємо посилання на товари')
     for url in pag_list:
-        logger.info(url)
+        logger.info('Читаємо сторінку: %s', url)
         source = requests.get(url,headers=HEADERS, cookies=cookies).text
         soup = BeautifulSoup(source, 'html.parser')
         links = soup.find_all('li', class_="catalog-grid__item")
@@ -641,7 +654,7 @@ def get_stoly_jam():
             link = File.objects.get(id=29).url + l.find('a').get('href')
 
             if link not in prod_link:
-                logger.info(link)
+                logger.info('Знайдено посилання на товар: %s', link)
                 prod_link.append({
                     'num': len(prod_link),
                     'url': link
@@ -649,12 +662,12 @@ def get_stoly_jam():
 
 
     # Забераємо інформацію про товар
-    logger.info("Забераємо інформацію про товар")
+    logger.info('Збираємо інформацію про товари')
     item_count = 1
     for url in prod_link:
         size = [None, None]
         prom = url['url']
-        logger.info(f"{item_count} -> {url['url']}")
+        logger.info('Читаємо товар №%s: %s', item_count, url['url'])
         source = requests.get(url['url'],headers=HEADERS, cookies=cookies).text
         soup = BeautifulSoup(source, 'html.parser')
 
@@ -663,8 +676,8 @@ def get_stoly_jam():
         price = str(soup.find('div', class_='product__column--right').find('div',  class_="product-price__item").getText(strip=True))
         desc_text = soup.find('div', class_='text').getText()
 
-        logger.info(name)
-        logger.info(price)
+        logger.info('Назва товару: %s', name)
+        logger.debug('Ціна: %s', price)
         item_count += 1
 
         prop_list = soup.find('div', class_='product__column--right').find_all('div',  class_="modification")
@@ -701,8 +714,8 @@ def get_stoly_jam():
             'price': num_check(price),
         })
 
-        logger.info(num_check(price))
-        logger.info(size)
+        logger.debug('Ціна після очищення: %s', num_check(price))
+        logger.debug('Розмір: %s', size)
 
         img_list = soup.find('div', class_='product__column--left').find_all('li', class_='gallery__thumb')
 
@@ -717,7 +730,7 @@ def get_stoly_jam():
                         })
 
             except Exception as ex:
-                logger.info(f'///-------{ex}---------///')
+                logger.warning('Не вдалося обробити посилання на зображення: %s', i, exc_info=True)
 
 
     #Додаємо записи в базу
@@ -726,6 +739,7 @@ def get_stoly_jam():
 
     Product.objects.filter(external_category = 'stoly', manufacturer_id = 21).delete()
 
+    logger.info('Зчитано: товарів %s, цін %s', len(cards), len(size_cards))
     for item in cards:
         category = Category.objects.get(id=12)
         manufacturer = 21
@@ -755,7 +769,7 @@ def get_stoly_jam():
 
                         index += 1
 
-                logger.info(f'old: {product[0].name}')
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
                 
 
@@ -806,8 +820,9 @@ def get_stoly_jam():
                                 image=str(i['img']),
                                 is_main=main_img
                             )
-                            logger.info(f"Завантажено: {i['url']}")
+                            logger.debug('Завантажено зображення: %s', i['url'])
                         except:
+                            logger.warning('Не вдалося завантажити зображення, зберігаємо посилання: %s', i['url'], exc_info=True)
                             images_product = ProductImage.objects.create(
                                 product=product,
                                 image=str(i['url']),
@@ -818,7 +833,7 @@ def get_stoly_jam():
                         images_product.save()
 
 
-                logger.info(f"new: {item['name']}")
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
                 
 
@@ -826,15 +841,17 @@ def get_stoly_jam():
 
         except Exception as ex:
             
-            logger.info(ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
     
     #Видаляємо товар якого немає в наявності
     products = Product.objects.filter(external_category=external_category)
-    logger.info('Видаляємо товар якого немає в наявності')
+    logger.info('Видаляємо товари, яких немає в наявності')
     if stock:
         for product in products:
             if product.id not in stock:
-                logger.info( product.name)
+                logger.info('Видаляємо товар: %s (external_id=%s)', product.name, product.external_id)
                 product.delete()
+
+    logger.info('get_stoly_jam: імпорт завершено, актуальних товарів: %s', len(stock))
 
                 

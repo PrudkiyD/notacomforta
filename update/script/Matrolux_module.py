@@ -11,17 +11,17 @@ import logging
 logger = logging.getLogger(__name__)
 
 def get_stinka_matrolux():
+    logger.info('get_stinka_matrolux: початок імпорту')
     img_cards = []
     modul_cards = []
     product_cards = []
 
-    logger.info('Start m ...')
+    logger.info('Завантажуємо фід')
     req = requests.get(File.objects.get(id=4).url, headers=HEADERS)  
     src = req.text
 
-    logger.info(src)
 
-    logger.info('Get src m ---///')
+    logger.info('Фід отримано: статус %s, %s символів', req.status_code, len(src))
     soup = BeautifulSoup(src, 'xml')
     item = soup.find_all('entry')
 
@@ -97,6 +97,7 @@ def get_stinka_matrolux():
                             })
 
                         except Exception as ex:
+                            logger.debug('Не вдалося прочитати зображення товару', exc_info=True)
                             pass
                     
             
@@ -143,6 +144,7 @@ def get_stinka_matrolux():
                                     })
 
                                 except Exception as ex:
+                                    logger.debug('Не вдалося прочитати зображення товару', exc_info=True)
                                     pass
 
 
@@ -198,15 +200,15 @@ def get_stinka_matrolux():
                         })
 
                     except Exception as ex:
+                        logger.debug('Не вдалося прочитати зображення товару', exc_info=True)
                         pass
 
         except Exception as ex:
-            logger.info('-'*50)
-            logger.info(ex)
-            logger.info('-'*50)
+            logger.warning('Помилка при читанні товару з фіда (id=%s)', i.get('id'), exc_info=True)
 
     #Оновлення товара
 
+    logger.info('Зчитано: серій %s, товарів %s', len(modul_cards), len(product_cards))
     for m in modul_cards:
         manufacturer = 3
         external_category = 'get_stinka_matrolux'
@@ -216,7 +218,7 @@ def get_stinka_matrolux():
         if seria.exists():
             #Оновлюємо
             seria = seria.first()
-            logger.info(f"old: {seria.name}")
+            logger.info('Серія вже існує: %s (id=%s)', seria.name, seria.id)
 
             
 
@@ -228,7 +230,7 @@ def get_stinka_matrolux():
                 manufacturer_id=manufacturer
             )
             seria.save()
-            logger.info(f"new: {m['name']}")
+            logger.info('Додано серію: %s (id=%s)', m['name'], seria.id)
 
             
 
@@ -254,7 +256,7 @@ def get_stinka_matrolux():
                             price.sale = p['sale']
                             price.save()
 
-                        logger.info(f"old: {  product.name}")
+                        logger.info('Оновлено товар: %s (id=%s)', product.name, product.id)
 
                         
 
@@ -295,6 +297,7 @@ def get_stinka_matrolux():
                                         is_main=main_img
                                     )
                                 except:
+                                    logger.warning('Не вдалося завантажити зображення, зберігаємо посилання: %s', i['url'], exc_info=True)
                                     images_product = ProductImage.objects.create(
                                         product=product,
                                         image=str(i['url']),
@@ -305,8 +308,9 @@ def get_stinka_matrolux():
                                 images_product.save()
 
                         product.save()
-                        logger.info(f"new: {p['name']}")
+                        logger.info('Додано товар: %s (id=%s)', p['name'], product.id)
                         
 
 
-        logger.info('-'*50)
+
+    logger.info('get_stinka_matrolux: імпорт завершено')

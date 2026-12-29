@@ -11,6 +11,9 @@ from django.shortcuts import redirect
 import random
 import requests
 import os
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 def get_cart(cart):
@@ -77,6 +80,7 @@ def item_product(customer_key, product_id, price_id, add=True, quantity=0):
             )
         
         except:
+            logger.warning('Не вдалося визначити головне зображення товару, використовуємо заглушку: product_id=%s', product_id, exc_info=True)
             item, created = CartOrderItem.objects.get_or_create(
                 cart=cart,
                 product=product,
@@ -104,12 +108,16 @@ def item_product(customer_key, product_id, price_id, add=True, quantity=0):
                     item.quantity = int(quantity)
                     item.save()
 
+        logger.info('Кошик оновлено: cart_id=%s, product_id=%s, price_id=%s', cart.id, product_id, price_id)
         return JsonResponse(get_cart(cart))
     except Cart.DoesNotExist:
+        logger.warning('Кошик не знайдено: product_id=%s, price_id=%s', product_id, price_id)
         return JsonResponse({"error": "Cart not found."}, status=404)
     except Product.DoesNotExist:
+        logger.warning('Товар для кошика не знайдено: product_id=%s', product_id)
         return JsonResponse({"error": "Product not found."}, status=404)
     except ProductPrice.DoesNotExist:
+        logger.warning('Ціну для кошика не знайдено: product_id=%s, price_id=%s', product_id, price_id)
         return JsonResponse({"error": "Price not found."}, status=404)
 
 
@@ -133,6 +141,8 @@ def createkey(request):
         customer_key=unique_key,
         created_at=timezone.now()
     )
+
+    logger.info('Створено кошик: cart_id=%s', cart.id)
 
     # Відповідь у форматі JSON
     return JsonResponse({
@@ -188,6 +198,8 @@ def successful(request):
                 total=sum(item.product_price.price * item.quantity for item in cart.items.all()),
             )
 
+            logger.info('Створено замовлення: order_id=%s, сума=%s, cart_id=%s', order.id, order.total, cart.id)
+
             # Переміщення товарів із кошика до замовлення
             for item in cart.items.all():
                 item.order = order  # Прив'язуємо до замовлення
@@ -235,6 +247,8 @@ def successful(request):
                     )
 
             except Exception as ex:
+                # Текст винятку requests містить URL з токеном бота, тому пишемо лише його тип
+                logger.error('Не вдалося надіслати повідомлення в Telegram: order_id=%s, помилка=%s', order.id, type(ex).__name__)
 
                 text_ms = f"💬 <b>Сталася помилка при відправленні повідомлення:</b> {ex}"
                 for chat_id in admins:
@@ -249,7 +263,8 @@ def successful(request):
 
             return redirect(f'/order/successful/{order.id}')
     except Exception as ex:
-        print(ex)
+        # Для помилок requests traceback не пишемо: він містить токен Telegram-бота
+        logger.error('Помилка при оформленні замовлення: %s', type(ex).__name__, exc_info=not isinstance(ex, requests.RequestException))
         return redirect('/')
     
 

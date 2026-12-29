@@ -7,6 +7,9 @@ from bs4 import BeautifulSoup
 import urllib.parse
 from .models import Manufacturer, Seria, Product, ProductImage, ProductPrice, Category, Subcategory
 from PIL import Image
+import logging
+
+logger = logging.getLogger(__name__)
 
 HEADERS = {
     'accept': "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9",
@@ -20,6 +23,7 @@ def import_data(request):
     if not request.user.is_superuser:
         return redirect('/admin')
     
+    logger.info('Імпорт даних розпочато')
     url = "https://www.notacomforta.pl.ua/kyhni/export/manufacturer/json"
     response = requests.get(url, headers=HEADERS)
 
@@ -30,6 +34,8 @@ def import_data(request):
         )
 
         manufacturer.save()
+
+    logger.info('Імпортовано виробників: %s', len(data))
     
 
     
@@ -43,6 +49,8 @@ def import_data(request):
         )
 
         seria.save()
+
+    logger.info('Імпортовано серій: %s', len(data))
 
     
     urls = [
@@ -65,15 +73,17 @@ def import_data(request):
         response = requests.get(url, headers=HEADERS)
         
         if response.status_code != 200:
+            logger.error('Помилка завантаження даних: статус %s, %s', response.status_code, url)
             return HttpResponse(f'<h1>Помилка завантаження даних: {response.status_code}</h1>')
 
         data = response.json()
+        logger.info('Отримано товарів: %s, %s', len(data), url)
     
         for item in data:
 
             cat = url.split('/')
 
-            print(item.get('name', "Без назви"))
+            logger.info('Імпортуємо товар: %s', item.get('name', "Без назви"))
 
             
             product = Product.objects.create(
@@ -130,17 +140,20 @@ def import_data(request):
             
     
 
+    logger.info('Імпорт даних завершено')
     return HttpResponse('<h1>Дані імпортовано успішно!</h1>')
 
 
 def delete(request):
     if not request.user.is_superuser:
         return redirect('/admin')
+    logger.warning('Видаляємо всі товари, виробників і серії: user_id=%s', request.user.id)
     Product.objects.all().delete()
     ProductImage.objects.all().delete()
     ProductPrice.objects.all().delete()
     Manufacturer.objects.all().delete()
     Seria.objects.all().delete()
+    logger.warning('Усі товари, виробників і серії видалено')
     return HttpResponse('<h1>Дані видалено успішно!</h1>')
 
 
@@ -155,7 +168,7 @@ def img(request):
             img = img.replace("https:/", "https://", 1)
 
         if re.search(r'^https://', img):  # Перевіряємо правильний формат
-            print(img)
+            logger.info('Завантажуємо зображення: %s', img)
 
             img_name = img.split('/')[len(img.split('/')) - 1]
             img_bytes = requests.get(img, headers=HEADERS).content
@@ -168,6 +181,7 @@ def img(request):
 
             
             
+    logger.info('Завантаження зображень завершено')
     return HttpResponse('<h1>Зображення завантажено!</h1>')
 
 
@@ -183,7 +197,7 @@ def imgdes(request):
 
     soup = BeautifulSoup(source, 'html.parser')
 
-    print(source)
+    logger.info('Зібрано описи товарів: %s символів', len(source))
 
     return HttpResponse('<h1>Зображення з описа завантажено!</h1>')
 
@@ -237,6 +251,7 @@ def matras(request):
             price.save()
             
 
+    logger.info('Опис цін матраців очищено')
     return HttpResponse(f'<h1>Матраси відредаговано</h1>')
 
 
@@ -247,7 +262,7 @@ def editkyhni(request):
     for p in product:
         prices = p.prices.all()
 
-        print(p.name)
+        logger.info('Оновлюємо одиницю виміру: %s (id=%s)', p.name, p.id)
 
         for price in prices:
             price.unit = 'грн/м.пог'
@@ -266,7 +281,7 @@ def edithttp(request):
             name = name.replace('https%3A/', 'https://')
             img.image = name
             img.save()
-            print(name)
+            logger.info('Виправлено посилання на зображення: %s', name)
 
     return HttpResponse(f'<h1>Зображення відредаговано</h1>')
 
@@ -283,7 +298,7 @@ def encodedimg(request):
         else:
             name = img.image.name
 
-        print(name)
+        logger.info('Перевірено назву зображення: %s', name)
 
     return HttpResponse('<h1>Зображення відредаговано</h1>')
 
@@ -310,6 +325,7 @@ def shafi(request):
 
             
         except:
+            logger.warning('Не вдалося змінити головне зображення: %s (id=%s)', product.name, product.id, exc_info=True)
             pass
 
     return HttpResponse('<h1>Шафи відредаговано</h1>')
@@ -324,7 +340,7 @@ def convertimg(request):
 
     image = Image.open(input_path)
     image.save(output_path, 'webp', quality=80)
-    print(f"Converted: {input_path} -> {output_path}")
+    logger.info('Зображення конвертовано: %s -> %s', input_path, output_path)
     
     return HttpResponse('<h1>Конвертація</h1>')
 

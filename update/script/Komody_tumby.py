@@ -12,14 +12,15 @@ import logging
 logger = logging.getLogger(__name__)
 
 def get_komody_tumby_matrolux():
+    logger.info('get_komody_tumby_matrolux: початок імпорту')
     img_cards = []
     cards = []
     size_cards = []
 
-    logger.info('Start ...')
+    logger.info('Завантажуємо фід')
     req = requests.get(File.objects.get(id=4).url, headers=HEADERS)  
     src = req.text
-    logger.info('Get src ---///')
+    logger.info('Фід отримано: статус %s, %s символів', req.status_code, len(src))
     soup = BeautifulSoup(src, 'xml')
     item = soup.find_all('entry')
 
@@ -85,8 +86,7 @@ def get_komody_tumby_matrolux():
 
                     if update:
 
-                        logger.info(title)
-                        logger.info('-'*50)
+                        logger.info('Зчитано товар: %s', title)
 
                         cards.append({
                             'prom':product_id,
@@ -119,21 +119,20 @@ def get_komody_tumby_matrolux():
                                 
 
                             except Exception as ex:
-                                logger.info(f'///-------{ex}---------///')
+                                logger.warning('Не вдалося обробити посилання на зображення: %s', img, exc_info=True)
                         
 
                     
 
         except Exception as ex:
-            logger.info('-'*50)
-            logger.info(ex)
-            logger.info('-'*50)
+            logger.warning('Помилка при читанні товару з фіда (id=%s)', i.get('id'), exc_info=True)
 
     
     
     #Додаємо записи в базу
     stock = []
 
+    logger.info('Зчитано: товарів %s, цін %s', len(cards), len(size_cards))
     for item in cards:
         category = Category.objects.get(id=11)
         manufacturer = 3
@@ -166,7 +165,7 @@ def get_komody_tumby_matrolux():
 
                         index += 1
 
-                logger.info('old', product[0].name)
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
                 
 
@@ -222,8 +221,9 @@ def get_komody_tumby_matrolux():
                                 image=str(i['img']),
                                 is_main=main_img
                             )
-                            logger.info(f"Завантажено: {i['url']}")
+                            logger.debug('Завантажено зображення: %s', i['url'])
                         except:
+                            logger.warning('Не вдалося завантажити зображення, зберігаємо посилання: %s', i['url'], exc_info=True)
                             images_product = ProductImage.objects.create(
                                 product=product,
                                 image=str(i['url']),
@@ -235,7 +235,7 @@ def get_komody_tumby_matrolux():
 
                 
 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
                 
 
@@ -243,7 +243,7 @@ def get_komody_tumby_matrolux():
 
         except Exception as ex:
             
-            logger.info(ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
 
     #Видаляємо товар якого немає в наявності
     products = Product.objects.filter(external_category=external_category)
@@ -255,11 +255,14 @@ def get_komody_tumby_matrolux():
 
             
 
-            logger.info('Видалино: ', product.name)
+            logger.info('Видалено товар: %s (external_id=%s)', product.name, product.external_id)
+
+    logger.info('get_komody_tumby_matrolux: імпорт завершено, актуальних товарів: %s', len(stock))
 
 
 def get_komody_tumby_everest():
     
+    logger.info('get_komody_tumby_everest: початок імпорту')
     source = requests.get('https://everestm.com.ua/vse-komodi-i-tumbi/',headers=HEADERS).text
     soup = BeautifulSoup(source, 'html.parser')
     item = soup.find('ul', class_='pagination').find_all('a')
@@ -275,7 +278,7 @@ def get_komody_tumby_everest():
 
     for i in item:
         if i.get('href') not in pag_list:
-            logger.info(i.get('href'))
+            logger.info('Знайдено сторінку: %s', i.get('href'))
             pag_list.append(i.get('href'))
     time.sleep(2)
 
@@ -288,14 +291,13 @@ def get_komody_tumby_everest():
         for i in item:
             if i.get('href') not in link_list:
                 link_list.append(i.get('href'))
-                logger.info(len(link_list), i.get('href'))
+                logger.info('Знайдено посилання на товар №%s: %s', len(link_list), i.get('href'))
 
         time.sleep(2)
 
     # Забераємо інформацію про товар
 
     for i in link_list:
-        logger.info('----------------------------------')
         source = requests.get(i,headers=HEADERS).text
         soup = BeautifulSoup(source, 'html.parser')
 
@@ -312,11 +314,12 @@ def get_komody_tumby_everest():
             price = soup.find('span', class_='autocalc-product-special').get_text()
 
         except:
+            logger.debug('Акційну ціну не знайдено, беремо звичайну', exc_info=True)
             price = soup.find('span', class_='autocalc-product-price').get_text()
 
 
-        logger.info(name)
-        logger.info(price)
+        logger.info('Назва товару: %s', name)
+        logger.debug('Ціна: %s', price)
 
         for i in prop_list:
             val = i.get_text()
@@ -348,7 +351,7 @@ def get_komody_tumby_everest():
 
         try:
             img = soup.find('a', class_='thumbnail').get('href')
-            logger.info(img)
+            logger.debug('Зображення: %s', img)
             img_name = img.split('/')[len(img.split('/')) - 1]
             img_bytes = requests.get(img).content
             with open("/home/ay507291/notacomforta.pl.ua/www/media/" + img_name.replace('%', ''), "wb") as f:
@@ -359,17 +362,21 @@ def get_komody_tumby_everest():
                 'img': img_name.replace('%', '')
             })
         except:
+            logger.debug('Не вдалося прочитати зображення товару', exc_info=True)
             pass
 
         prod_id += 1
 
         time.sleep(1)
 
+    logger.info('get_komody_tumby_everest: читання завершено, запис у базу не виконується')
+
     #Оновлюємо наявність
 
 
 def get_komody_tumby_arbordrev():
 
+    logger.info('get_komody_tumby_arbordrev: початок імпорту')
     pag_list = ['https://arbordrev.com.ua/tumbikomodi', ]
     links_list = []
 
@@ -392,6 +399,7 @@ def get_komody_tumby_arbordrev():
                 pag_list.append(pagination)
 
         except:
+            logger.debug('Збір пагінації завершено на сторінці %s', num, exc_info=True)
             break
 
     # Забераємо посилання на товар
@@ -408,14 +416,13 @@ def get_komody_tumby_arbordrev():
                     'num': len(links_list),
                     'url': link
                 })
-                logger.info(len(links_list), link)
+                logger.info('Знайдено посилання на товар №%s: %s', len(links_list), link)
 
         time.sleep(1)
 
     # Забераємо інформацію про товар
 
     for url in links_list:
-        logger.info('--------------------------------------------')
         source = requests.get(url['url'],headers=HEADERS).text
         soup = BeautifulSoup(source, 'html.parser')
         name = soup.find('h1').get_text()
@@ -427,7 +434,7 @@ def get_komody_tumby_arbordrev():
         list = []
         material = []
 
-        logger.info(url['num'], name, price)
+        logger.info('Зчитано товар №%s: %s, ціна %s', url['num'], name, price)
         
         img_cards.append({
             'id': url['num'],
@@ -476,7 +483,7 @@ def get_komody_tumby_arbordrev():
                     if active not in material:
                         material.append(active)
 
-        logger.info(material)
+        logger.debug('Матеріали: %s', material)
 
         for i in prop_list:
             val = i.get_text()
@@ -494,7 +501,7 @@ def get_komody_tumby_arbordrev():
             if d_match:
                 size[2] = num_check(val)
 
-        logger.info(size)
+        logger.debug('Розмір: %s', size)
 
         cards.append({
             'id': url['num'],
@@ -506,12 +513,15 @@ def get_komody_tumby_arbordrev():
             'price': price,
         })
 
+    logger.info('get_komody_tumby_arbordrev: читання завершено, запис у базу не виконується')
+
     #Оновлюємо ціни
 
 
 def get_komody_tumby_lion():
+    logger.info('get_komody_tumby_lion: початок імпорту')
     path ="/home/ay507291/notacomforta.pl.ua/www"+File.objects.get(id=7).file_up.url
-    logger.info(path)
+    logger.info('Файл: %s', path)
     book = openpyxl.load_workbook(filename=path)
     sheet = book.worksheets[2]
     cards = []
@@ -545,13 +555,12 @@ def get_komody_tumby_lion():
                         'price': price,
                     })
 
-                    logger.info(prod_id, name, price, size)
+                    logger.info('Зчитано товар №%s: %s, ціна %s, розмір %s', prod_id, name, price, size)
                     prod_id += 1
 
                 else:
                     break
 
-    logger.info('-------------------------------------------------------')
 
     for r in range(sheet.max_row):
         r += 1
@@ -585,8 +594,10 @@ def get_komody_tumby_lion():
                         'price': price,
                     })
 
-                    logger.info(prod_id, name, price, size)
+                    logger.info('Зчитано товар №%s: %s, ціна %s, розмір %s', prod_id, name, price, size)
                     prod_id += 1
+
+    logger.info('get_komody_tumby_lion: читання завершено, запис у базу не виконується')
 
     #Оновлюємо ціни
 
@@ -805,8 +816,9 @@ def get_komody_tumby_svitmebliv():
 
 
 def get_komody_tumby_olimp():
+    logger.info('get_komody_tumby_olimp: початок імпорту')
     path ="/home/ay507291/notacomforta.pl.ua/www"+File.objects.get(id=8).file_up.url
-    logger.info(path)
+    logger.info('Файл: %s', path)
     book = openpyxl.load_workbook(filename=path)
     sheet = book.worksheets[0]
     prod_id = 0
@@ -845,16 +857,20 @@ def get_komody_tumby_olimp():
                             'price': price,
                         })
 
-                        logger.info(prod_id, name, price)
+                        logger.info('Зчитано товар №%s: %s, ціна %s', prod_id, name, price)
                         prod_id += 1
 
                     except:
+                        logger.debug('Рядок %s пропущено', r, exc_info=True)
                         pass
+
+    logger.info('get_komody_tumby_olimp: читання завершено, запис у базу не виконується')
 
     #Оновлюємо ціни
 
 
 def get_komody_tumby_kompanit():
+    logger.info('get_komody_tumby_kompanit: початок імпорту')
     type_link = ['https://kompanit.com.ua/catalog/tumbi-pid-vzuttya/c24',
                  'https://kompanit.com.ua/catalog/tumbi-pid-tv/c1',
                  'https://kompanit.com.ua/catalog/tumbi-prilizhkovi/c18',
@@ -917,8 +933,8 @@ def get_komody_tumby_kompanit():
 
 
 
-        logger.info(url['url'])
-        logger.info(name)
+        logger.info('Читаємо товар: %s', url['url'])
+        logger.info('Назва товару: %s', name)
 
         for i in prop_list:
             val = i.get_text()
@@ -956,7 +972,7 @@ def get_komody_tumby_kompanit():
 
         for i in img_list:
             img = i.get('data-mfp-src')
-            logger.info(img)
+            logger.debug('Зображення: %s', img)
             img_name = img.split('/')[len(img.split('/')) - 1]
 
             img_cards.append({
@@ -965,15 +981,15 @@ def get_komody_tumby_kompanit():
                 'url': img
             })
         
-        logger.info(size)
+        logger.debug('Розмір: %s', size)
 
-        logger.info('-------------------------------')
 
 
     #Додаємо записи в базу
     
     stock = []
 
+    logger.info('Зчитано: товарів %s, цін %s', len(cards), len(size_cards))
     for item in cards:
         category = Category.objects.get(id=11)
         manufacturer = 19
@@ -990,7 +1006,7 @@ def get_komody_tumby_kompanit():
             )
 
             if product.exists():
-                logger.info('old', product[0].name)
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
                 
 
@@ -1042,6 +1058,7 @@ def get_komody_tumby_kompanit():
                                 is_main=main_img
                             )
                         except:
+                            logger.warning('Не вдалося завантажити зображення, зберігаємо посилання: %s', i['url'], exc_info=True)
                             images_product = ProductImage.objects.create(
                                 product=product,
                                 image=str(i['url']),
@@ -1053,7 +1070,7 @@ def get_komody_tumby_kompanit():
 
                 product.save()
 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
                 
 
@@ -1061,7 +1078,7 @@ def get_komody_tumby_kompanit():
 
         except Exception as ex:
             
-            logger.info("Помилка при оновленню товара: ", ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
 
     
     #Видаляємо товар якого немає в наявності
@@ -1074,12 +1091,15 @@ def get_komody_tumby_kompanit():
 
             
 
-            logger.info('Видалино: ', product.name)
+            logger.info('Видалено товар: %s (external_id=%s)', product.name, product.external_id)
+
+    logger.info('get_komody_tumby_kompanit: імпорт завершено, актуальних товарів: %s', len(stock))
 
 
 def get_komody_tumby_neman():
+    logger.info('get_komody_tumby_neman: початок імпорту')
     path ="/home/ay507291/notacomforta.pl.ua/www"+File.objects.get(id=9).file_up.url
-    logger.info(path)
+    logger.info('Файл: %s', path)
     book = openpyxl.load_workbook(filename=path)
     sheet_1 = book.worksheets[0]
 
@@ -1134,18 +1154,21 @@ def get_komody_tumby_neman():
                         'img': img_name
                     })
                 except:
+                    logger.debug('Не вдалося прочитати зображення товару', exc_info=True)
                     pass
 
-            logger.info('--------------------------')
-            logger.info(prom)
-            logger.info(name, price)
+            logger.debug('external_id: %s', prom)
+            logger.info('Зчитано товар: %s, ціна %s', name, price)
+
+    logger.info('get_komody_tumby_neman: читання завершено, запис у базу не виконується')
 
     #Оновлюємо ціни
 
 
 def get_komody_tumby_comfortmebli():
+    logger.info('get_komody_tumby_comfortmebli: початок імпорту')
     path =File.objects.get(id=35).files
-    logger.info(path)
+    logger.info('Файл: %s', path)
     book = openpyxl.load_workbook(filename=path)
     sheet = book.worksheets[0]
     cards = []
@@ -1185,7 +1208,7 @@ def get_komody_tumby_comfortmebli():
                 'width':width,
             })
 
-            logger.info(prom, '-->', name, '->', price)
+            logger.info('Зчитано товар: %s, ціна %s (external_id=%s)', name, price, prom)
 
             for img in img_list:
                 try:
@@ -1197,13 +1220,13 @@ def get_komody_tumby_comfortmebli():
                     })
 
                 except Exception as ex:
-                    logger.info(f'///-------{ex}---------///')
+                    logger.warning('Не вдалося обробити посилання на зображення: %s', img, exc_info=True)
 
-            logger.info('-------------------------')
 
     #Додаємо записи в базу
     stock = []
 
+    logger.info('Зчитано: товарів %s, цін %s', len(cards), len(size_cards))
     for item in cards:
         category = Category.objects.get(id=11)
         manufacturer = 1
@@ -1233,7 +1256,7 @@ def get_komody_tumby_comfortmebli():
 
                         index += 1
 
-                logger.info('old', product[0].name)
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
                 
 
@@ -1283,8 +1306,9 @@ def get_komody_tumby_comfortmebli():
                                 image=str(i['img']),
                                 is_main=main_img
                             )
-                            logger.info(f"Завантажено: {i['url']}")
+                            logger.debug('Завантажено зображення: %s', i['url'])
                         except:
+                            logger.warning('Не вдалося завантажити зображення, зберігаємо посилання: %s', i['url'], exc_info=True)
                             images_product = ProductImage.objects.create(
                                 product=product,
                                 image=str(i['url']),
@@ -1296,7 +1320,7 @@ def get_komody_tumby_comfortmebli():
 
                 
 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
                 
 
@@ -1304,7 +1328,7 @@ def get_komody_tumby_comfortmebli():
 
         except Exception as ex:
             
-            logger.info(ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
 
     #Видаляємо товар якого немає в наявності
     products = Product.objects.filter(external_category=external_category)
@@ -1316,5 +1340,7 @@ def get_komody_tumby_comfortmebli():
 
             
 
-            logger.info('Видалино: ', product.name)
+            logger.info('Видалено товар: %s (external_id=%s)', product.name, product.external_id)
+
+    logger.info('get_komody_tumby_comfortmebli: імпорт завершено, актуальних товарів: %s', len(stock))
     

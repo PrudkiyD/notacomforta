@@ -12,8 +12,9 @@ import logging
 logger = logging.getLogger(__name__)
 
 def get_pcstoly_comfortmebli():
+    logger.info('get_pcstoly_comfortmebli: початок імпорту')
     path =File.objects.get(id=36).files
-    logger.info(path)
+    logger.info('Файл: %s', path)
     book = openpyxl.load_workbook(filename=path)
     sheet = book.worksheets[0]
     cards = []
@@ -53,7 +54,7 @@ def get_pcstoly_comfortmebli():
                 'price':price
             })
 
-            logger.info(prom, '-->', name, '->', price)
+            logger.info('Зчитано товар: %s, ціна %s (external_id=%s)', name, price, prom)
 
 
             for img in img_list:
@@ -66,12 +67,13 @@ def get_pcstoly_comfortmebli():
                     })
 
                 except Exception as ex:
-                    logger.info(f'///-------{ex}---------///')
+                    logger.warning('Не вдалося обробити посилання на зображення: %s', img, exc_info=True)
 
     #Додаємо записи в базу
 
     stock=[]
 
+    logger.info('Зчитано: товарів %s, цін %s', len(cards), len(size_cards))
     for item in cards:
         category = Category.objects.get(id=13)
         manufacturer = 1
@@ -102,7 +104,7 @@ def get_pcstoly_comfortmebli():
 
                         index += 1
 
-                logger.info('old', product[0].name)
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
                 
 
@@ -152,8 +154,9 @@ def get_pcstoly_comfortmebli():
                                 image=str(i['img']),
                                 is_main=main_img
                             )
-                            logger.info(f"Завантажено: {i['url']}")
+                            logger.debug('Завантажено зображення: %s', i['url'])
                         except:
+                            logger.warning('Не вдалося завантажити зображення, зберігаємо посилання: %s', i['url'], exc_info=True)
                             images_product = ProductImage.objects.create(
                                 product=product,
                                 image=str(i['url']),
@@ -165,7 +168,7 @@ def get_pcstoly_comfortmebli():
 
                 
 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
                 
 
@@ -173,19 +176,22 @@ def get_pcstoly_comfortmebli():
 
         except Exception as ex:
             
-            logger.info(ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
+
+    logger.info('get_pcstoly_comfortmebli: імпорт завершено, актуальних товарів: %s', len(stock))
 
 
 
 def get_pcstoly_matrolux():
+    logger.info('get_pcstoly_matrolux: початок імпорту')
     img_cards = []
     cards = []
     size_cards = []
 
-    logger.info('Start ...')
+    logger.info('Завантажуємо фід')
     req = requests.get(File.objects.get(id=4).url, headers=HEADERS)  
     src = req.text
-    logger.info('Get src ---///')
+    logger.info('Фід отримано: статус %s, %s символів', req.status_code, len(src))
     soup = BeautifulSoup(src, 'xml')
     item = soup.find_all('entry')
 
@@ -228,8 +234,7 @@ def get_pcstoly_matrolux():
 
 
                     if update:
-                        logger.info(title)
-                        logger.info('-'*50)
+                        logger.info('Зчитано товар: %s', title)
 
                         cards.append({
                             'prom':product_id,
@@ -260,19 +265,18 @@ def get_pcstoly_matrolux():
                                 
 
                             except Exception as ex:
-                                logger.info(f'///-------{ex}---------///')
+                                logger.warning('Не вдалося обробити посилання на зображення: %s', img, exc_info=True)
                         
                         
 
                     
 
         except Exception as ex:
-            logger.info('-'*50)
-            logger.info(ex)
-            logger.info('-'*50)
+            logger.warning('Помилка при читанні товару з фіда (id=%s)', i.get('id'), exc_info=True)
 
     
     #Додаємо записи в базу
+    logger.info('Зчитано: товарів %s, цін %s', len(cards), len(size_cards))
     for item in cards:
         category = Category.objects.get(id=13)
         manufacturer = 3
@@ -303,7 +307,7 @@ def get_pcstoly_matrolux():
 
                         index += 1
 
-                logger.info('old', product[0].name)
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
                 
 
@@ -353,8 +357,9 @@ def get_pcstoly_matrolux():
                                 image=str(i['img']),
                                 is_main=main_img
                             )
-                            logger.info(f"Завантажено: {i['url']}")
+                            logger.debug('Завантажено зображення: %s', i['url'])
                         except:
+                            logger.warning('Не вдалося завантажити зображення, зберігаємо посилання: %s', i['url'], exc_info=True)
                             images_product = ProductImage.objects.create(
                                 product=product,
                                 image=str(i['url']),
@@ -366,18 +371,21 @@ def get_pcstoly_matrolux():
 
                 
 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
                 
 
         except Exception as ex:
             
-            logger.info(ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
+
+    logger.info('get_pcstoly_matrolux: імпорт завершено')
     
 
 def get_pcstoly_neman():
+    logger.info('get_pcstoly_neman: початок імпорту')
     path =File.objects.get(id=24).files
-    logger.info(path)
+    logger.info('Файл: %s', path)
     book = openpyxl.load_workbook(filename=path)
     sheet = book.worksheets[0]
     cards = []
@@ -413,7 +421,7 @@ def get_pcstoly_neman():
                 'des_ru': des_ru,
             })
 
-            logger.info(prom, name)
+            logger.info('Зчитано товар: %s (external_id=%s)', name, prom)
             #logger.info(size)
             #logger.info(price)
             
@@ -428,6 +436,7 @@ def get_pcstoly_neman():
                     'price': price,
                 })
             except:
+                logger.debug('Розмір не розпізнано повністю: %s', size, exc_info=True)
                 size_cards.append({
                     'id': prod_id,
                     'option': None,
@@ -450,15 +459,15 @@ def get_pcstoly_neman():
                     #logger.info(img_name)
 
                 except Exception as ex:
-                    logger.info(f'///{ex}')
+                    logger.warning('Не вдалося обробити посилання на зображення: %s', img, exc_info=True)
             
-            logger.info('-'*50)
 
     #Оновлюємо ціни
     #Додаємо записи в базу
 
     stock=[]
 
+    logger.info('Зчитано: товарів %s, цін %s', len(cards), len(size_cards))
     for item in cards:
         category = Category.objects.get(id=13)
         manufacturer = 10
@@ -487,7 +496,7 @@ def get_pcstoly_neman():
 
                         index += 1
 
-                logger.info('old', product[0].name)
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
                 
 
@@ -540,6 +549,7 @@ def get_pcstoly_neman():
                                 is_main=main_img
                             )
                         except:
+                            logger.warning('Не вдалося завантажити зображення, зберігаємо посилання: %s', i['url'], exc_info=True)
                             images_product = ProductImage.objects.create(
                                 product=product,
                                 image=str(i['url']),
@@ -551,7 +561,7 @@ def get_pcstoly_neman():
 
                 product.save()
 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
                 
 
@@ -559,7 +569,7 @@ def get_pcstoly_neman():
 
         except Exception as ex:
             
-            logger.info(ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
 
     #Видаляємо товар якого немає в наявності
     products = Product.objects.filter(external_category=external_category)
@@ -571,4 +581,6 @@ def get_pcstoly_neman():
 
             
 
-            logger.info('Видалино: ', product.name)
+            logger.info('Видалено товар: %s (external_id=%s)', product.name, product.external_id)
+
+    logger.info('get_pcstoly_neman: імпорт завершено, актуальних товарів: %s', len(stock))

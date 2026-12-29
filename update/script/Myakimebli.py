@@ -11,14 +11,15 @@ import logging
 logger = logging.getLogger(__name__)
 
 def get_myaki_mebli_matrolux():
+    logger.info('get_myaki_mebli_matrolux: початок імпорту')
     img_cards = []
     cards = []
     size_cards = []
 
-    logger.info('Start ...')
+    logger.info('Завантажуємо фід')
     req = requests.get(File.objects.get(id=4).url, headers=HEADERS)  
     src = req.text
-    logger.info('Get src ---///')
+    logger.info('Фід отримано: статус %s, %s символів', req.status_code, len(src))
     soup = BeautifulSoup(src, 'xml')
     item = soup.find_all('entry')
 
@@ -46,8 +47,7 @@ def get_myaki_mebli_matrolux():
             
             
             if  product_type == "Дивани":
-                logger.info(title)
-                logger.info('-'*50)
+                logger.info('Зчитано товар: %s', title)
                 for cat_num in range(50):
 
                     if cat_num == 0:
@@ -102,17 +102,17 @@ def get_myaki_mebli_matrolux():
                         })
 
                     except Exception as ex:
+                        logger.debug('Не вдалося прочитати зображення товару', exc_info=True)
                         pass
 
                             
                     
 
         except Exception as ex:
-            logger.info('-'*50)
-            logger.info(ex)
-            logger.info('-'*50)
+            logger.warning('Помилка при читанні товару з фіда (id=%s)', i.get('id'), exc_info=True)
 
     #Додаємо записи в базу
+    logger.info('Зчитано: товарів %s, цін %s', len(cards), len(size_cards))
     for item in cards:
         category = Category.objects.get(id=4)
         manufacturer = 29
@@ -142,7 +142,7 @@ def get_myaki_mebli_matrolux():
 
                         index += 1
 
-                logger.info('old', product[0].name)
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
                 
 
@@ -198,6 +198,7 @@ def get_myaki_mebli_matrolux():
                                 is_main=main_img
                             )
                         except:
+                            logger.warning('Не вдалося завантажити зображення, зберігаємо посилання: %s', i['url'], exc_info=True)
                             images_product = ProductImage.objects.create(
                                 product=product,
                                 image=str(i['url']),
@@ -209,18 +210,21 @@ def get_myaki_mebli_matrolux():
 
                 product.save()
 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
                 
 
         except Exception as ex:
             
-            logger.info(ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
+
+    logger.info('get_myaki_mebli_matrolux: імпорт завершено')
             
 
         
 
 def get_myakimebli_mixmebli():
+    logger.info('get_myakimebli_mixmebli: початок імпорту')
     img_cards = []
     cards = []
     size_cards = []
@@ -229,7 +233,7 @@ def get_myakimebli_mixmebli():
     categoryId = ['103',]
 
 
-    logger.info('response ', response.status_code)
+    logger.info('Відповідь сервера: статус %s', response.status_code)
 
     if response.status_code == 200:
         root = ET.fromstring(response.content)
@@ -237,7 +241,7 @@ def get_myakimebli_mixmebli():
         for offer in root.find('.//shop/offers').iter('offer'):
             if offer.find('categoryId').text in categoryId and offer.attrib.get('available') == 'true':
                 offer_id = offer.get('id')
-                logger.info(f"Offer ID: {offer_id}")
+                logger.debug('Читаємо пропозицію з фіда: id=%s', offer_id)
 
                 description = offer.find('description').text
                 params_html = "<table border='1'>"
@@ -290,13 +294,14 @@ def get_myakimebli_mixmebli():
                         })
 
                     except Exception as ex:
+                        logger.debug('Не вдалося прочитати зображення товару', exc_info=True)
                         pass
                 
-                logger.info(f"{offer.find('name').text} {str(offer.find('price').text).replace('.00', '')}")
-                logger.info(50 * '-')
+                logger.info('Зчитано товар: %s, ціна %s', offer.find('name').text, str(offer.find('price').text).replace('.00', ''))
 
 
     #Додаємо записи в базу
+    logger.info('Зчитано: товарів %s, цін %s', len(cards), len(size_cards))
     for item in cards:
         category = Category.objects.get(id=4)
         manufacturer = 27
@@ -325,7 +330,7 @@ def get_myakimebli_mixmebli():
 
                         index += 1
 
-                logger.info('old', product[0].name)
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
                 
 
@@ -376,33 +381,36 @@ def get_myakimebli_mixmebli():
                                 image=str(i['img']),
                                 is_main=main_img
                             )
-                            logger.info(f"Завантажено: {i['url']}")
+                            logger.debug('Завантажено зображення: %s', i['url'])
                         except Exception as ex:
                             images_product = ProductImage.objects.create(
                                 product=product,
                                 image=str(i['url']),
                                 is_main=main_img
                             )
-                            logger.info(ex)
+                            logger.warning('Не вдалося завантажити зображення, зберігаємо посилання: %s', i['url'], exc_info=True)
 
                         main_img = False
                         images_product.save()
 
                 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
                 
 
         except Exception as ex:
             
-            logger.info(ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
+
+    logger.info('get_myakimebli_mixmebli: імпорт завершено')
 
 
 
 def get_myaki_mebli_yudin():
+    logger.info('get_myaki_mebli_yudin: початок імпорту')
     path = File.objects.get(id=25).files
     
-    logger.info(path)
+    logger.info('Файл: %s', path)
 
     book = openpyxl.load_workbook(filename=path)
     sheet_name = ["КУТИ", "ДИВАНИ", "КОМПЛЕКТИ", "ДИТЯЧІ"]
@@ -459,10 +467,7 @@ def get_myaki_mebli_yudin():
                             'subcategory':subcategory,
                         })
                     
-                    logger.info((
-                        f'{prod_id}: {prom}\n'
-                        f'Назва: {name}\n'
-                    ))
+                    logger.info('Зчитано товар №%s: %s (external_id=%s)', prod_id, name, prom)
                         
                     
                     tkan = 0
@@ -487,6 +492,7 @@ def get_myaki_mebli_yudin():
 
     stock = []
 
+    logger.info('Зчитано: товарів %s, цін %s', len(cards), len(size_cards))
     for item in cards:
         category = Category.objects.get(id=4)
         manufacturer = 28
@@ -516,7 +522,7 @@ def get_myaki_mebli_yudin():
 
                         index += 1
 
-                logger.info('old', product[0].name)
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
                 
 
@@ -554,7 +560,7 @@ def get_myaki_mebli_yudin():
 
                 product.save()
 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
                 
 
@@ -562,7 +568,7 @@ def get_myaki_mebli_yudin():
 
         except Exception as ex:
             
-            logger.info(ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
 
     #Видаляємо товар якого немає в наявності
     products = Product.objects.filter(external_category=external_category)
@@ -574,4 +580,6 @@ def get_myaki_mebli_yudin():
 
             
 
-            logger.info('Видалино: ', product.name)
+            logger.info('Видалено товар: %s (external_id=%s)', product.name, product.external_id)
+
+    logger.info('get_myaki_mebli_yudin: імпорт завершено, актуальних товарів: %s', len(stock))

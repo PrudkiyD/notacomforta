@@ -11,10 +11,11 @@ import logging
 logger = logging.getLogger(__name__)
 
 def get_peredpokoi_products_gerbor():
+    logger.info('get_peredpokoi_products_gerbor: початок імпорту')
     row = 0
     
     path = File.objects.get(id=22).files
-    logger.info(path)
+    logger.info('Файл: %s', path)
     book = openpyxl.load_workbook(filename=path)
     sheet = book.worksheets[0]
     stock=[]
@@ -53,7 +54,7 @@ def get_peredpokoi_products_gerbor():
                 #Оновлюємо
                 seria = serias.first()
 
-                logger.info(f"old modul: {seria.name}")
+                logger.info('Серія вже існує: %s (id=%s)', seria.name, seria.id)
 
                 
             else:
@@ -65,7 +66,7 @@ def get_peredpokoi_products_gerbor():
                 )
                 seria.save()
 
-                logger.info(f'new modul: {name}')
+                logger.info('Додано серію: %s (id=%s)', name, seria.id)
 
                 
             #---------------------------------------------------
@@ -94,7 +95,7 @@ def get_peredpokoi_products_gerbor():
                         product_price.price = price
                         product_price.save()
 
-                        logger.info(f"old: {product.name}")
+                        logger.info('Оновлено товар: %s (id=%s)', product.name, product.id)
                         stock.append(product.id)
 
                         
@@ -119,7 +120,7 @@ def get_peredpokoi_products_gerbor():
                             price=price
                         )
 
-                        logger.info(f'new: {name}')
+                        logger.info('Додано товар: %s (id=%s)', name, product.id)
 
                         stock.append(product.id)
 
@@ -127,19 +128,23 @@ def get_peredpokoi_products_gerbor():
                     #---------------------------------------------------
                     
                 except:
+                    logger.debug('Список товарів закінчився на рядку %s', row, exc_info=True)
                     break
 
     #Видаляємо товар якого немає в наявності
     products = Product.objects.filter(external_category=external_category)
-    logger.info('Видаляємо товар якого немає в наявності')
-    logger.info(stock)
+    logger.info('Видаляємо товари, яких немає в наявності')
+    logger.info('Актуальних товарів: %s', len(stock))
     for product in products:
 
         if product.id not in stock:
             product.delete()
-            logger.info('Видалино: ', product.name)
+            logger.info('Видалено товар: %s (external_id=%s)', product.name, product.external_id)
     
+    logger.info('Видаляємо порожні серії')
     Seria.objects.filter(products__isnull=True).delete()
+
+    logger.info('get_peredpokoi_products_gerbor: імпорт завершено, актуальних товарів: %s', len(stock))
     
 
 
@@ -434,8 +439,9 @@ def get_peredpokoi_products_svitmebliv():
 
 
 def get_peredpokoi_products_comfortmebli():
+    logger.info('get_peredpokoi_products_comfortmebli: початок імпорту')
     path = File.objects.get(id=32).files
-    logger.info(path)
+    logger.info('Файл: %s', path)
     book = openpyxl.load_workbook(filename=path)
     sheet = book.worksheets[0]
     
@@ -482,7 +488,7 @@ def get_peredpokoi_products_comfortmebli():
                 'name':name,
             })
 
-            logger.info(prom, '-->', name, '->', price)
+            logger.info('Зчитано товар: %s, ціна %s (external_id=%s)', name, price, prom)
 
             for img in img_list:
                 try:
@@ -494,14 +500,14 @@ def get_peredpokoi_products_comfortmebli():
                     })
 
                 except Exception as ex:
-                    logger.info(f'///-------{ex}---------///')
+                    logger.warning('Не вдалося обробити посилання на зображення: %s', img, exc_info=True)
 
-            logger.info('-------------------------')
 
 
     #Оновлення товара
     stock = []
 
+    logger.info('Зчитано: серій %s, товарів %s', len(modul_cards), len(product_cards))
     for m in modul_cards:
         manufacturer = 1
         external_category = 'get_peredpokoi_products_comfortmebli'
@@ -512,7 +518,7 @@ def get_peredpokoi_products_comfortmebli():
         if seria.exists():
             #Оновлюємо
             seria = seria.first()
-            logger.info(f"old: {seria.name}")
+            logger.info('Серія вже існує: %s (id=%s)', seria.name, seria.id)
 
             
 
@@ -524,7 +530,7 @@ def get_peredpokoi_products_comfortmebli():
                 manufacturer_id=manufacturer
             )
             seria.save()
-            logger.info(f"new: {m['name']}")
+            logger.info('Додано серію: %s (id=%s)', m['name'], seria.id)
 
             
 
@@ -549,7 +555,7 @@ def get_peredpokoi_products_comfortmebli():
                             price.price = p['price']
                             price.save()
 
-                        logger.info(f"old: {  product.name}")
+                        logger.info('Оновлено товар: %s (id=%s)', product.name, product.id)
 
                         
 
@@ -584,7 +590,7 @@ def get_peredpokoi_products_comfortmebli():
 
                         for i in img_cards:
                             if i['id'] == p['id']:
-                                logger.info(i['url'])
+                                logger.debug('Завантажуємо зображення: %s', i['url'])
                                 try:
                                     img_bytes = requests.get(i['url'], headers=HEADERS).content
                                     with open(product_images_path + i['img'], "wb") as f:
@@ -596,7 +602,7 @@ def get_peredpokoi_products_comfortmebli():
                                         is_main=main_img
                                     )
                                 except Exception as ex:
-                                    logger.info(ex)
+                                    logger.warning('Не вдалося завантажити зображення, зберігаємо посилання: %s', i['url'], exc_info=True)
                                     images_product = ProductImage.objects.create(
                                         product=product,
                                         image=str(i['url']),
@@ -610,14 +616,13 @@ def get_peredpokoi_products_comfortmebli():
                         
                         product.category.add(category)
 
-                        logger.info(f"new: {p['name']}")
+                        logger.info('Додано товар: %s (id=%s)', p['name'], product.id)
 
                         
 
                         stock.append(product.id)
 
 
-        logger.info('-'*50)
 
     #Видаляємо товар якого немає в наявності
     products = Product.objects.filter(external_category=external_category)
@@ -629,7 +634,10 @@ def get_peredpokoi_products_comfortmebli():
 
             
 
-            logger.info('Видалино: ', product.name)
+            logger.info('Видалено товар: %s (external_id=%s)', product.name, product.external_id)
 
     
+    logger.info('Видаляємо порожні серії')
     Seria.objects.filter(products__isnull=True).delete()
+
+    logger.info('get_peredpokoi_products_comfortmebli: імпорт завершено, актуальних товарів: %s', len(stock))

@@ -12,8 +12,9 @@ logger = logging.getLogger(__name__)
 
 
 def get_prod_komfortmebli():
+    logger.info('get_prod_komfortmebli: початок імпорту')
     path = File.objects.get(id=3).files
-    logger.info(path)
+    logger.info('Файл: %s', path)
     book = openpyxl.load_workbook(filename=path)
     sheet = book.worksheets[0]
     cards = []
@@ -78,16 +79,16 @@ def get_prod_komfortmebli():
                     })
 
                 except Exception as ex:
-                    logger.info(f'///-------{ex}---------///')
+                    logger.warning('Не вдалося обробити посилання на зображення: %s', img, exc_info=True)
 
 
-            logger.info(prod_id,'-->', prom, ':', name, ':', price)
-            logger.info('-------------------------')
+            logger.info('Зчитано товар №%s: %s, ціна %s (external_id=%s)', prod_id, name, price, prom)
 
 
     #Додаємо записи в базу
     stock = []
 
+    logger.info('Зчитано: товарів %s, цін %s', len(cards), len(size_cards))
     for item in cards:
         category = Category.objects.get(id=3)
         manufacturer = 1
@@ -117,7 +118,7 @@ def get_prod_komfortmebli():
 
                         index += 1
 
-                logger.info('old', product[0].name)
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
                 
 
@@ -169,6 +170,7 @@ def get_prod_komfortmebli():
                                 is_main=main_img
                             )
                         except:
+                            logger.warning('Не вдалося завантажити зображення, зберігаємо посилання: %s', i['url'], exc_info=True)
                             images_product = ProductImage.objects.create(
                                 product=product,
                                 image=str(i['url']),
@@ -180,7 +182,7 @@ def get_prod_komfortmebli():
 
                 product.save()
 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
                 
 
@@ -188,7 +190,7 @@ def get_prod_komfortmebli():
 
         except Exception as ex:
             
-            logger.info("Помилка при оновленню товара: ", ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
 
     #Видаляємо товар якого немає в наявності
     products = Product.objects.filter(external_category=external_category)
@@ -200,13 +202,16 @@ def get_prod_komfortmebli():
 
             
 
-            logger.info('Видалино: ', product.name)
+            logger.info('Видалено товар: %s (external_id=%s)', product.name, product.external_id)
+
+    logger.info('get_prod_komfortmebli: імпорт завершено, актуальних товарів: %s', len(stock))
     
 
 
 def get_rozpashni_shafi_komfortmebli():
+    logger.info('get_rozpashni_shafi_komfortmebli: початок імпорту')
     path = File.objects.get(id=30).files
-    logger.info(path)
+    logger.info('Файл: %s', path)
     book = openpyxl.load_workbook(filename=path)
     sheet = book.worksheets[0]
     cards = []
@@ -265,16 +270,16 @@ def get_rozpashni_shafi_komfortmebli():
                     })
 
                 except Exception as ex:
-                    logger.info(f'///-------{ex}---------///')
+                    logger.warning('Не вдалося обробити посилання на зображення: %s', img, exc_info=True)
 
 
-            logger.info(prod_id,'-->', prom, ':', name, ':', price)
-            logger.info('-------------------------')
+            logger.info('Зчитано товар №%s: %s, ціна %s (external_id=%s)', prod_id, name, price, prom)
 
     
     #Додаємо записи в базу
     stock = []
 
+    logger.info('Зчитано: товарів %s, цін %s', len(cards), len(size_cards))
     for item in cards:
         category = Category.objects.get(id=3)
         manufacturer = 1
@@ -304,7 +309,7 @@ def get_rozpashni_shafi_komfortmebli():
 
                         index += 1
 
-                logger.info('old', product[0].name)
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
                 
 
@@ -357,6 +362,7 @@ def get_rozpashni_shafi_komfortmebli():
                                 is_main=main_img
                             )
                         except:
+                            logger.warning('Не вдалося завантажити зображення, зберігаємо посилання: %s', i['url'], exc_info=True)
                             images_product = ProductImage.objects.create(
                                 product=product,
                                 image=str(i['url']),
@@ -368,7 +374,7 @@ def get_rozpashni_shafi_komfortmebli():
 
                 product.save()
 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
                 
 
@@ -376,7 +382,7 @@ def get_rozpashni_shafi_komfortmebli():
 
         except Exception as ex:
             
-            logger.info("Помилка при оновленню товара: ", ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
 
     #Видаляємо товар якого немає в наявності
     products = Product.objects.filter(external_category=external_category)
@@ -388,21 +394,23 @@ def get_rozpashni_shafi_komfortmebli():
 
             
 
-            logger.info('Видалино: ', product.name)
+            logger.info('Видалено товар: %s (external_id=%s)', product.name, product.external_id)
+
+    logger.info('get_rozpashni_shafi_komfortmebli: імпорт завершено, актуальних товарів: %s', len(stock))
 
 
 def get_link_matrolux():
+    logger.info('get_link_matrolux: початок імпорту')
     img_cards = []
     cards = []
     size_cards = []
 
-    logger.info('Start ...')
+    logger.info('Завантажуємо фід')
     req = requests.get(File.objects.get(id=4).url, headers=HEADERS)  
     src = req.text
 
-    logger.info(src)
 
-    logger.info('Get src ---///')
+    logger.info('Фід отримано: статус %s, %s символів', req.status_code, len(src))
     soup = BeautifulSoup(src, 'xml')
     item = soup.find_all('entry')
 
@@ -428,8 +436,7 @@ def get_link_matrolux():
             
             if  product_type == "Шафи" or product_type == "Шафи-купе":
                 if len(str(product_id).split('-')) == 1:
-                    logger.info(title)
-                    logger.info('-'*50)
+                    logger.info('Зчитано товар: %s', title)
                     subcategory=[]
                     for cat_num in range(50):
                         if cat_num == 0:
@@ -440,17 +447,17 @@ def get_link_matrolux():
 
                         if cat == 'Шафи-купе':
                             subcategory.append(2)
-                            logger.info('KYPE')
+                            logger.debug('Підкатегорія: шафи-купе')
                             break
 
                         if cat == 'Розпашні шафи':
                             subcategory.append(3)
-                            logger.info('SHAFI')
+                            logger.debug('Підкатегорія: розпашні шафи')
                             break
 
                         if cat == 'Шафа-пенал':
                             subcategory.append(4)
-                            logger.info('PENAL')
+                            logger.debug('Підкатегорія: шафа-пенал')
                             break
 
 
@@ -482,14 +489,13 @@ def get_link_matrolux():
                             
 
                         except Exception as ex:
-                            logger.info(f'///-------{ex}---------///')
+                            logger.warning('Не вдалося обробити посилання на зображення: %s', img, exc_info=True)
 
         except Exception as ex:
-            logger.info('-'*50)
-            logger.info(ex)
-            logger.info('-'*50)
+            logger.warning('Помилка при читанні товару з фіда (id=%s)', i.get('id'), exc_info=True)
     
     #Додаємо записи в базу
+    logger.info('Зчитано: товарів %s, цін %s', len(cards), len(size_cards))
     for item in cards:
         category = Category.objects.get(id=3)
         manufacturer = 3
@@ -520,7 +526,7 @@ def get_link_matrolux():
 
                         index += 1
 
-                logger.info('old', product[0].name)
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
                 
 
@@ -574,31 +580,34 @@ def get_link_matrolux():
                                 image=str(i['img']),
                                 is_main=main_img
                             )
-                            logger.info(f"Завантажено: {i['url']}")
+                            logger.debug('Завантажено зображення: %s', i['url'])
                         except Exception as ex:
                             images_product = ProductImage.objects.create(
                                 product=product,
                                 image=str(i['url']),
                                 is_main=main_img
                             )
-                            logger.info(ex)
+                            logger.warning('Не вдалося завантажити зображення, зберігаємо посилання: %s', i['url'], exc_info=True)
 
                         main_img = False
                         images_product.save()
 
                 
 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
                 
 
         except Exception as ex:
             
-            logger.info(ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
+
+    logger.info('get_link_matrolux: імпорт завершено')
             
 
 def get_products_fenix():
-    logger.info(File.objects.get(id=5).files)
+    logger.info('get_products_fenix: початок імпорту')
+    logger.info('Файл: %s', File.objects.get(id=5).files)
     id = 0
     cards = []
     size_cards = []
@@ -640,9 +649,10 @@ def get_products_fenix():
                     'price': num_check(price)
                 })
 
-                logger.info(name_product)
+                logger.info('Зчитано товар: %s', name_product)
 
             except:
+                logger.debug('Рядок %s не вдалося прочитати як товар', row, exc_info=True)
                 if sheet[row][0].value == "Додаткова  комплектація":
                     break
                 else:
@@ -651,6 +661,7 @@ def get_products_fenix():
     #Додаємо записи в базу
     stock = []
 
+    logger.info('Зчитано: товарів %s, цін %s', len(cards), len(size_cards))
     for item in cards:
         category = Category.objects.get(id=3)
         manufacturer = 4
@@ -680,7 +691,7 @@ def get_products_fenix():
 
                         index += 1
 
-                logger.info('old', product[0].name)
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
                 
 
@@ -722,7 +733,7 @@ def get_products_fenix():
                         
                         main_price = False
 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
                 
 
@@ -730,7 +741,7 @@ def get_products_fenix():
 
         except Exception as ex:
             
-            logger.info(ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
     
     #Видаляємо товар якого немає в наявності
     products = Product.objects.filter(external_category=external_category)
@@ -742,12 +753,15 @@ def get_products_fenix():
 
             
 
-            logger.info('Видалино: ', product.name)
+            logger.info('Видалено товар: %s (external_id=%s)', product.name, product.external_id)
+
+    logger.info('get_products_fenix: імпорт завершено, актуальних товарів: %s', len(stock))
             
     
 def get_shafi_neman():
+    logger.info('get_shafi_neman: початок імпорту')
     path =File.objects.get(id=6).files
-    logger.info(path)
+    logger.info('Файл: %s', path)
     book = openpyxl.load_workbook(filename=path)
     sheet_1 = book.worksheets[0]
 
@@ -806,11 +820,11 @@ def get_shafi_neman():
                                 'url': img
                             })
                 except:
+                    logger.debug('Не вдалося прочитати зображення товару', exc_info=True)
                     pass
 
-            logger.info('--------------------------')
-            logger.info(prom)
-            logger.info(name, price)
+            logger.debug('external_id: %s', prom)
+            logger.info('Зчитано товар: %s, ціна %s', name, price)
 
 
     for r in range(sheet_1.max_row):
@@ -862,11 +876,11 @@ def get_shafi_neman():
                         'img': img_name
                     })
                 except:
+                    logger.debug('Не вдалося прочитати зображення товару', exc_info=True)
                     pass
 
-            logger.info('--------------------------')
-            logger.info(prom)
-            logger.info(name, price)
+            logger.debug('external_id: %s', prom)
+            logger.info('Зчитано товар: %s, ціна %s', name, price)
 
     #Додаємо записи в базу
     '''for item in cards:
@@ -953,9 +967,12 @@ def get_shafi_neman():
         except Exception as ex:
             
             logger.info(ex)'''
+
+    logger.info('get_shafi_neman: читання завершено, запис у базу не виконується')
             
 
 def get_shafi_mixmebli():
+    logger.info('get_shafi_mixmebli: початок імпорту')
     img_cards = []
     cards = []
     size_cards = []
@@ -964,7 +981,7 @@ def get_shafi_mixmebli():
     categoryId = ['73',]
 
 
-    logger.info('response ', response.status_code)
+    logger.info('Відповідь сервера: статус %s', response.status_code)
 
     if response.status_code == 200:
         root = ET.fromstring(response.content)
@@ -972,7 +989,7 @@ def get_shafi_mixmebli():
         for offer in root.find('.//shop/offers').iter('offer'):
             if offer.find('categoryId').text in categoryId and offer.attrib.get('available') == 'true':
                 offer_id = offer.get('id')
-                logger.info(f"Offer ID: {offer_id}")
+                logger.debug('Читаємо пропозицію з фіда: id=%s', offer_id)
 
                 description = offer.find('description').text
                 params_html = "<table border='1'>"
@@ -1021,12 +1038,13 @@ def get_shafi_mixmebli():
                         })
 
                     except Exception as ex:
+                        logger.debug('Не вдалося прочитати зображення товару', exc_info=True)
                         pass
                 
-                logger.info(f"{offer.find('name').text} {str(offer.find('price').text).replace('.00', '')}")
-                logger.info(50 * '-')
+                logger.info('Зчитано товар: %s, ціна %s', offer.find('name').text, str(offer.find('price').text).replace('.00', ''))
 
     #Додаємо записи в базу
+    logger.info('Зчитано: товарів %s, цін %s', len(cards), len(size_cards))
     for item in cards:
         category = Category.objects.get(id=3)
         manufacturer = 27
@@ -1055,7 +1073,7 @@ def get_shafi_mixmebli():
 
                         index += 1
 
-                logger.info('old', product[0].name)
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
                 
 
@@ -1107,26 +1125,28 @@ def get_shafi_mixmebli():
                                 image=str(i['img']),
                                 is_main=main_img
                             )
-                            logger.info(f"Завантажено: {i['url']}")
+                            logger.debug('Завантажено зображення: %s', i['url'])
                         except Exception as ex:
                             images_product = ProductImage.objects.create(
                                 product=product,
                                 image=str(i['url']),
                                 is_main=main_img
                             )
-                            logger.info(ex)
+                            logger.warning('Не вдалося завантажити зображення, зберігаємо посилання: %s', i['url'], exc_info=True)
 
                         main_img = False
                         images_product.save()
 
                 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
                 
 
         except Exception as ex:
             
-            logger.info(ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
+
+    logger.info('get_shafi_mixmebli: імпорт завершено')
 
     
             

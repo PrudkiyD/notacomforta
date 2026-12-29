@@ -16,8 +16,9 @@ logger = logging.getLogger(__name__)
 
 
 def get_lizhka_komfortmebli():
+    logger.info('get_lizhka_komfortmebli: початок імпорту')
     path = File.objects.get(id=10).files
-    logger.info(path)
+    logger.info('Файл: %s', path)
     book = openpyxl.load_workbook(filename=path)
     sheet = book.worksheets[0]
     cards = []
@@ -59,10 +60,10 @@ def get_lizhka_komfortmebli():
                 'price':price
             })
 
-            logger.info(prom, '-->', name, '->', price)
+            logger.info('Зчитано товар: %s, ціна %s (external_id=%s)', name, price, prom)
 
             for img in img_list:
-                logger.info(f"img---{img}---///")
+                logger.debug('Зображення: %s', img)
                 
                 try:
                     img_name = img.split('/')[len(img.split('/')) - 1]
@@ -73,14 +74,14 @@ def get_lizhka_komfortmebli():
                     })
 
                 except Exception as ex:
-                    logger.info(f'///-------{ex}---------///')
+                    logger.warning('Не вдалося обробити посилання на зображення: %s', img, exc_info=True)
             
-            logger.info('-------------------------')
 
     #Додаємо записи в базу
 
     stock = []
 
+    logger.info('Зчитано: товарів %s, цін %s', len(cards), len(size_cards))
     for item in cards:
         category = Category.objects.get(id=8)
         manufacturer = 1
@@ -110,7 +111,7 @@ def get_lizhka_komfortmebli():
 
                         index += 1
 
-                logger.info('old', product[0].name)
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
                 
 
@@ -162,6 +163,7 @@ def get_lizhka_komfortmebli():
                                 is_main=main_img
                             )
                         except:
+                            logger.warning('Не вдалося завантажити зображення, зберігаємо посилання: %s', i['url'], exc_info=True)
                             images_product = ProductImage.objects.create(
                                 product=product,
                                 image=str(i['url']),
@@ -173,7 +175,7 @@ def get_lizhka_komfortmebli():
 
                 product.save()
 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
                 
 
@@ -181,7 +183,7 @@ def get_lizhka_komfortmebli():
 
         except Exception as ex:
             
-            logger.info("Помилка при оновленню товара: ", ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
 
     #Видаляємо товар якого немає в наявності
     products = Product.objects.filter(external_category=external_category)
@@ -193,18 +195,21 @@ def get_lizhka_komfortmebli():
 
             
 
-            logger.info('Видалино: ', product.name)
+            logger.info('Видалено товар: %s (external_id=%s)', product.name, product.external_id)
+
+    logger.info('get_lizhka_komfortmebli: імпорт завершено, актуальних товарів: %s', len(stock))
 
 
 def get_lizhka_products_matrolux():
+    logger.info('get_lizhka_products_matrolux: початок імпорту')
     img_cards = []
     cards = []
     size_cards = []
 
-    logger.info('Start ...')
+    logger.info('Завантажуємо фід')
     req = requests.get(File.objects.get(id=4).url, headers=HEADERS)  
     src = req.text
-    logger.info('Get src ---///')
+    logger.info('Фід отримано: статус %s, %s символів', req.status_code, len(src))
     soup = BeautifulSoup(src, 'xml')
     item = soup.find_all('entry')
 
@@ -235,8 +240,7 @@ def get_lizhka_products_matrolux():
             
             if  product_type == "Ліжка":
                 if len(str(product_id).split('-')) == 1 or len(str(product_id).split('-')) == 2:
-                    logger.info(title)
-                    logger.info('-'*50)
+                    logger.info('Зчитано товар: %s', title)
                     for cat_num in range(50):
 
                         if cat_num == 0:
@@ -305,17 +309,16 @@ def get_lizhka_products_matrolux():
                             })
 
                         except Exception as ex:
-                            logger.info(f'///-------{ex}---------///')
+                            logger.warning('Не вдалося обробити посилання на зображення: %s', img, exc_info=True)
 
                             
                     
 
         except Exception as ex:
-            logger.info('-'*50)
-            logger.info(ex)
-            logger.info('-'*50)
+            logger.warning('Помилка при читанні товару з фіда (id=%s)', i.get('id'), exc_info=True)
 
     #Додаємо записи в базу
+    logger.info('Зчитано: товарів %s, цін %s', len(cards), len(size_cards))
     for item in cards:
         category = Category.objects.get(id=8)
         manufacturer = item['munu']
@@ -345,7 +348,7 @@ def get_lizhka_products_matrolux():
 
                         index += 1
 
-                logger.info('old', product[0].name)
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
                 
 
@@ -397,6 +400,7 @@ def get_lizhka_products_matrolux():
                                 is_main=main_img
                             )
                         except:
+                            logger.warning('Не вдалося завантажити зображення, зберігаємо посилання: %s', i['url'], exc_info=True)
                             images_product = ProductImage.objects.create(
                                 product=product,
                                 image=str(i['url']),
@@ -408,16 +412,19 @@ def get_lizhka_products_matrolux():
 
                 product.save()
 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
                 
 
         except Exception as ex:
             
-            logger.info("Помилка при оновленню товара: ", ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
+
+    logger.info('get_lizhka_products_matrolux: імпорт завершено')
             
 
 def get_lizhka_product_arbordrev():
+    logger.info('get_lizhka_product_arbordrev: початок імпорту')
     cards = []
     img_cards = []
     size_cards = []
@@ -441,6 +448,7 @@ def get_lizhka_product_arbordrev():
                 pag_list.append(pagination)
 
         except:
+            logger.debug('Збір пагінації завершено на сторінці %s', num, exc_info=True)
             break
 
     #Забераємо посилання на товар
@@ -457,7 +465,7 @@ def get_lizhka_product_arbordrev():
                     'num': len(links_list),
                     'url': link
                 })
-                logger.info(len(links_list)-1, link)
+                logger.info('Знайдено посилання на товар №%s: %s', len(links_list) - 1, link)
 
 
     for url in links_list:
@@ -472,7 +480,7 @@ def get_lizhka_product_arbordrev():
         chek_list = soup.find('table', class_='variations').find('tbody').find_all('tr')
         img_list = soup.find('div', class_='product-images-inner').find_all('img')
 
-        logger.info(url['num'], name, url['url'])
+        logger.info('Зчитано товар №%s: %s (%s)', url['num'], name, url['url'])
 
         cards.append({
             'id': url['num'],
@@ -547,6 +555,7 @@ def get_lizhka_product_arbordrev():
             })
         
         except:
+            logger.debug('Розмір не розпізнано повністю: %s', size, exc_info=True)
             size_cards.append({
                 'id': url['num'],
                 'option': material,
@@ -559,12 +568,12 @@ def get_lizhka_product_arbordrev():
 
 
 
-        logger.info(material, gear, size, price)
+        logger.debug('Матеріали: %s, механізми: %s, розмір: %s, ціна: %s', material, gear, size, price)
                     
-        logger.info('-----------------------------')
 
     
     #Додаємо записи в базу
+    logger.info('Зчитано: товарів %s, цін %s', len(cards), len(size_cards))
     for item in cards:
         category = Category.objects.get(id=8)
         manufacturer = 14
@@ -592,7 +601,7 @@ def get_lizhka_product_arbordrev():
 
                         index += 1
 
-                logger.info('old', product[0].name)
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
             #Додаємо новий товар
             else:
@@ -646,14 +655,17 @@ def get_lizhka_product_arbordrev():
 
                 product.save()
 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
         except Exception as ex:
             
-            logger.info(ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
+
+    logger.info('get_lizhka_product_arbordrev: імпорт завершено')
             
 
 def get_lizhka_product_everest():
+    logger.info('get_lizhka_product_everest: початок імпорту')
     source = requests.get(File.objects.get(id=12).url, headers=HEADERS).text
     soup = BeautifulSoup(source, 'html.parser')
     pag_list = [File.objects.get(id=12).url,]
@@ -712,8 +724,8 @@ def get_lizhka_product_everest():
         size = size_list[len(size_list) - 1]
         size = size.split('х')
 
-        logger.info(url['num'], url['url'], name)
-        logger.info(size)
+        logger.info('Зчитано товар №%s: %s (%s)', url['num'], name, url['url'])
+        logger.debug('Розмір: %s', size)
 
         for i in img_list:
             img = i.get('href')
@@ -744,6 +756,7 @@ def get_lizhka_product_everest():
             })
 
         except:
+            logger.debug('Розмір не розпізнано повністю: %s', size, exc_info=True)
             size_cards.append({
                 'id': url['num'],
                 'option': '',
@@ -757,6 +770,7 @@ def get_lizhka_product_everest():
         time.sleep(1)
     
     #Додаємо записи в базу
+    logger.info('Зчитано: товарів %s, цін %s', len(cards), len(size_cards))
     for item in cards:
         category = Category.objects.get(id=8)
         manufacturer = 9
@@ -784,7 +798,7 @@ def get_lizhka_product_everest():
 
                         index += 1
 
-                logger.info('old', product[0].name)
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
             #Додаємо новий товар
             else:
@@ -837,11 +851,13 @@ def get_lizhka_product_everest():
 
                 product.save()
 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
         except Exception as ex:
             
-            logger.info(ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
+
+    logger.info('get_lizhka_product_everest: імпорт завершено')
 
 
 def get_lizhka_product_svitmebliv():
@@ -1055,6 +1071,7 @@ def get_lizhka_product_svitmebliv():
 
 
 def get_lizhka_product_lion():
+    logger.info('get_lizhka_product_lion: оновлення вимкнено, товари не змінюються')
     pass
     '''
     path =File.objects.get().files
@@ -1154,8 +1171,9 @@ def get_lizhka_product_lion():
 
 
 def get_lizhka_product_olimp():
+    logger.info('get_lizhka_product_olimp: початок імпорту')
     path = File.objects.get(id=14).files
-    logger.info(path)
+    logger.info('Файл: %s', path)
     book = openpyxl.load_workbook(filename=path)
     sheet = book.worksheets[0]
     cards = []
@@ -1192,7 +1210,7 @@ def get_lizhka_product_olimp():
                         'price': price,
                     })
 
-                    logger.info(prod_id, size, price)
+                    logger.debug('Товар №%s: розмір %s, ціна %s', prod_id, size, price)
 
                 else:
                     option = size[0]
@@ -1217,7 +1235,7 @@ def get_lizhka_product_olimp():
                                 'price': price,
                             })
 
-                            logger.info(prod_id, size, option, price)
+                            logger.debug('Товар №%s: розмір %s, опція %s, ціна %s', prod_id, size, option, price)
                         else:
                             break
 
@@ -1245,13 +1263,15 @@ def get_lizhka_product_olimp():
                     'price': price,
                 })
 
-                logger.info(prod_id, name, size, price)
+                logger.info('Зчитано товар №%s: %s, розмір %s, ціна %s', prod_id, name, size, price)
 
         except:
+            logger.debug('Рядок %s пропущено', r, exc_info=True)
             pass
 
     
     #Додаємо записи в базу
+    logger.info('Зчитано: товарів %s, цін %s', len(cards), len(size_cards))
     for item in cards:
         category = Category.objects.get(id=8)
         manufacturer = 13
@@ -1279,7 +1299,7 @@ def get_lizhka_product_olimp():
 
                         index += 1
 
-                logger.info('old', product[0].name)
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
             #Додаємо новий товар
             else:
@@ -1314,16 +1334,19 @@ def get_lizhka_product_olimp():
 
                 product.save()
 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
         except Exception as ex:
             
-            logger.info(ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
+
+    logger.info('get_lizhka_product_olimp: імпорт завершено')
 
 
 def get_lizhka_product_neman():
+    logger.info('get_lizhka_product_neman: початок імпорту')
     path = File.objects.get(id=15).files
-    logger.info(path)
+    logger.info('Файл: %s', path)
     book = openpyxl.load_workbook(filename=path)
     sheet = book.worksheets[0]
     cards = []
@@ -1359,10 +1382,10 @@ def get_lizhka_product_neman():
                 'des_ru': des_ru,
             })
 
-            logger.info(prod_id, name)
-            logger.info(size)
+            logger.info('Зчитано товар №%s: %s', prod_id, name)
+            logger.debug('Розмір: %s', size)
 
-            logger.info(price)
+            logger.debug('Ціна: %s', price)
             
 
             try:
@@ -1376,6 +1399,7 @@ def get_lizhka_product_neman():
                     'price': price,
                 })
             except:
+                logger.debug('Розмір не розпізнано повністю: %s', size, exc_info=True)
                 size_cards.append({
                     'id': prod_id,
                     'option': '',
@@ -1397,14 +1421,17 @@ def get_lizhka_product_neman():
                         'img': img_name,
                         'url': img
                     })
-                    logger.info(img_name)
+                    logger.debug('Зображення: %s', img_name)
                 except:
+                    logger.debug('Не вдалося прочитати зображення товару', exc_info=True)
                     pass
             
-            logger.info('-------------------------------')
+
+    logger.info('get_lizhka_product_neman: читання завершено, запис у базу не виконується')
 
 
 def get_lizhka_product_tenero():
+    logger.info('get_lizhka_product_tenero: початок імпорту')
     source = requests.get(File.objects.get(id=16).url, headers=HEADERS)
     source.encoding = 'utf-8'
 
@@ -1438,13 +1465,13 @@ def get_lizhka_product_tenero():
         soup = BeautifulSoup(source, 'html.parser')
     
         prom = url['url']
-        logger.info('-->', url['url'])
+        logger.info('Читаємо товар: %s', url['url'])
 
         name = soup.find('h1').get_text() if soup.find('h1') else url['title']
         price = str(url['price']).replace('.00 UAH', '')
         desc_text = soup.find("div", attrs={"data-qaid": "product_description"})
 
-        logger.info(name)
+        logger.info('Назва товару: %s', name)
         
         cards.append({
             'id': url['num'],
@@ -1472,13 +1499,13 @@ def get_lizhka_product_tenero():
                             })
 
         
-        logger.info(url['num'], name, price)
+        logger.info('Зчитано товар №%s: %s, ціна %s', url['num'], name, price)
 
         
         
-        logger.info('-------------------------------------')
     
     #Додаємо записи в базу
+    logger.info('Зчитано: товарів %s, цін %s', len(cards), len(size_cards))
     for item in cards:
         category = Category.objects.get(id=8)
         manufacturer = 12
@@ -1513,7 +1540,7 @@ def get_lizhka_product_tenero():
 
                         index += 1
 
-                logger.info('old', product[0].name)
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
                 
 
@@ -1563,36 +1590,38 @@ def get_lizhka_product_tenero():
                                 image=str(i['img']),
                                 is_main=main_img
                             )
-                            logger.info(f"Завантажено: {i['url']}")
+                            logger.debug('Завантажено зображення: %s', i['url'])
                         except Exception as ex:
                             images_product = ProductImage.objects.create(
                                 product=product,
                                 image=str(i['url']),
                                 is_main=main_img
                             )
-                            logger.info(ex)
+                            logger.warning('Не вдалося завантажити зображення, зберігаємо посилання: %s', i['url'], exc_info=True)
 
                         main_img = False
                         images_product.save()
 
                 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
                 
 
         except Exception as ex:
-            logger.info("Помилка при оновленні:")
-            logger.info(item['name'])
-            logger.info(ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
+
+    logger.info('get_lizhka_product_tenero: імпорт завершено')
     
     
 
 def get_lizhka_product_estella():
     # Не оновлюємо
+    logger.info('get_lizhka_product_estella: оновлення вимкнено, товари не змінюються')
     pass
 
 
 def get_lizhka_kompanit():
+    logger.info('get_lizhka_kompanit: початок імпорту')
     src_url = File.objects.get(id=17).url
     source = requests.get(src_url,headers=HEADERS).text
     soup = BeautifulSoup(source, 'html.parser')
@@ -1610,10 +1639,11 @@ def get_lizhka_kompanit():
         item = soup.find('div', class_='pagination').find_all('a')
         for i in item:
             if i.get('href') not in pag_list and i.get('href'):
-                logger.info('-->', i.get('href'))
+                logger.info('Знайдено сторінку: %s', i.get('href'))
                 pag_list.append(i.get('href'))
         time.sleep(2)
     except:
+        logger.debug('Не вдалося прочитати пагінацію', exc_info=True)
         pass
 
     # Забераємо посилання на товар
@@ -1625,14 +1655,13 @@ def get_lizhka_kompanit():
         for i in item:
             if i.get('href') not in link_list:
                 link_list.append(i.get('href'))
-                logger.info(len(link_list), i.get('href'))
+                logger.info('Знайдено посилання на товар №%s: %s', len(link_list), i.get('href'))
 
         time.sleep(2)
 
     # Забераємо інформацію про товар
 
     for i in link_list:
-        logger.info('----------------------------------')
         source = requests.get(i,headers=HEADERS).text
         soup = BeautifulSoup(source, 'html.parser')
     
@@ -1643,8 +1672,8 @@ def get_lizhka_kompanit():
         size = ['', '']
 
 
-        logger.info(prom)
-        logger.info(name)
+        logger.debug('external_id: %s', prom)
+        logger.info('Назва товару: %s', name)
 
         for i in prop_list:
             val = i.getText()
@@ -1658,7 +1687,7 @@ def get_lizhka_kompanit():
             if d_match:
                 size[1] = num_check(val)
 
-        logger.info(size)
+        logger.debug('Розмір: %s', size)
 
         cards.append({
             'id': prod_id,
@@ -1677,7 +1706,7 @@ def get_lizhka_kompanit():
 
         try:
             img = soup.find('img', class_='js-lazyload slider__slide-img').get('data-zzload-source-img')
-            logger.info(img)
+            logger.debug('Зображення: %s', img)
             img_name = img.split('/')[len(img.split('/')) - 1]
             img_cards.append({
                                 'id': prod_id,
@@ -1685,6 +1714,7 @@ def get_lizhka_kompanit():
                                 'url': img
                             })
         except:
+            logger.debug('Не вдалося прочитати зображення товару', exc_info=True)
             pass
 
 
@@ -1694,6 +1724,7 @@ def get_lizhka_kompanit():
     
     stock = []
 
+    logger.info('Зчитано: товарів %s, цін %s', len(cards), len(size_cards))
     for item in cards:
         category = Category.objects.get(id=8)
         manufacturer = 19
@@ -1710,7 +1741,7 @@ def get_lizhka_kompanit():
             )
 
             if product.exists():
-                logger.info('old', product[0].name)
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
                 
 
@@ -1761,6 +1792,7 @@ def get_lizhka_kompanit():
                                 is_main=main_img
                             )
                         except:
+                            logger.warning('Не вдалося завантажити зображення, зберігаємо посилання: %s', i['url'], exc_info=True)
                             images_product = ProductImage.objects.create(
                                 product=product,
                                 image=str(i['url']),
@@ -1772,7 +1804,7 @@ def get_lizhka_kompanit():
 
                 product.save()
 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
                 
 
@@ -1780,7 +1812,7 @@ def get_lizhka_kompanit():
 
         except Exception as ex:
             
-            logger.info("Помилка при оновленню товара: ", ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
 
     
     #Видаляємо товар якого немає в наявності
@@ -1793,10 +1825,13 @@ def get_lizhka_kompanit():
 
             
 
-            logger.info('Видалино: ', product.name)
+            logger.info('Видалено товар: %s (external_id=%s)', product.name, product.external_id)
+
+    logger.info('get_lizhka_kompanit: імпорт завершено, актуальних товарів: %s', len(stock))
 
 
 def get_lizhka_mixmebli():
+    logger.info('get_lizhka_mixmebli: початок імпорту')
     img_cards = []
     cards = []
     size_cards = []
@@ -1805,7 +1840,7 @@ def get_lizhka_mixmebli():
     categoryId = ['91', '92', '93', '94', '95', '96', '97', '98', '99', '100']
 
 
-    logger.info('response ', response.status_code)
+    logger.info('Відповідь сервера: статус %s', response.status_code)
 
     if response.status_code == 200:
         root = ET.fromstring(response.content)
@@ -1814,14 +1849,15 @@ def get_lizhka_mixmebli():
             if offer.find('categoryId').text in categoryId and offer.attrib.get('available') == 'true':
                 
                 offer_id = offer.get('id')
-                logger.info(f"Offer ID: {offer_id}")
+                logger.debug('Читаємо пропозицію з фіда: id=%s', offer_id)
 
                 try:
                     description = offer.find('description').text
                 except:
+                    logger.debug('У пропозиції %s немає опису', offer_id, exc_info=True)
                     description = ''
 
-                logger.info(description)
+                logger.debug('Опис: %s', description)
                     
                 params_html = "<table border='1'>"
 
@@ -1873,13 +1909,14 @@ def get_lizhka_mixmebli():
                         })
 
                     except Exception as ex:
+                        logger.debug('Не вдалося прочитати зображення товару', exc_info=True)
                         pass
                 
-                logger.info(f"{offer.find('name').text} {str(offer.find('price').text).replace('.00', '')}")
-                logger.info(50 * '-')
+                logger.info('Зчитано товар: %s, ціна %s', offer.find('name').text, str(offer.find('price').text).replace('.00', ''))
 
     
     #Додаємо записи в базу
+    logger.info('Зчитано: товарів %s, цін %s', len(cards), len(size_cards))
     for item in cards:
         category = Category.objects.get(id=8)
         manufacturer = 27
@@ -1906,7 +1943,7 @@ def get_lizhka_mixmebli():
 
                         index += 1
 
-                logger.info('old', product[0].name)
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
                 
 
@@ -1956,34 +1993,37 @@ def get_lizhka_mixmebli():
                                 image=str(i['img']),
                                 is_main=main_img
                             )
-                            logger.info(f"Завантажено: {i['url']}")
+                            logger.debug('Завантажено зображення: %s', i['url'])
                         except Exception as ex:
                             images_product = ProductImage.objects.create(
                                 product=product,
                                 image=str(i['url']),
                                 is_main=main_img
                             )
-                            logger.info(ex)
+                            logger.warning('Не вдалося завантажити зображення, зберігаємо посилання: %s', i['url'], exc_info=True)
 
                         main_img = False
                         images_product.save()
 
                 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
                 
 
         except Exception as ex:
             
-            logger.info(ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
+
+    logger.info('get_lizhka_mixmebli: імпорт завершено')
     
 
 
 
 def get_lizhka_yudin():
+    logger.info('get_lizhka_yudin: початок імпорту')
     path = File.objects.get(id=25).files
     
-    logger.info(path)
+    logger.info('Файл: %s', path)
 
     book = openpyxl.load_workbook(filename=path)
     sheet_name = ["ЛІЖКА",]
@@ -2026,10 +2066,7 @@ def get_lizhka_yudin():
                             'name': name,
                         })
                     
-                    logger.info((
-                        f'{prod_id}: {prom}\n'
-                        f'Назва: {name}\n'
-                    ))
+                    logger.info('Зчитано товар №%s: %s (external_id=%s)', prod_id, name, prom)
                         
                     
                     tkan = 0
@@ -2054,6 +2091,7 @@ def get_lizhka_yudin():
 
     stock = []
 
+    logger.info('Зчитано: товарів %s, цін %s', len(cards), len(size_cards))
     for item in cards:
         category = Category.objects.get(id=8)
         manufacturer = 28
@@ -2081,7 +2119,7 @@ def get_lizhka_yudin():
 
                         index += 1
 
-                logger.info('old', product[0].name)
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
                 
 
@@ -2118,7 +2156,7 @@ def get_lizhka_yudin():
 
                 product.save()
 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
                 
 
@@ -2126,7 +2164,7 @@ def get_lizhka_yudin():
 
         except Exception as ex:
             
-            logger.info(ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
 
     
     #Видаляємо товар якого немає в наявності
@@ -2139,4 +2177,6 @@ def get_lizhka_yudin():
 
             
 
-            logger.info('Видалино: ', product.name)
+            logger.info('Видалено товар: %s (external_id=%s)', product.name, product.external_id)
+
+    logger.info('get_lizhka_yudin: імпорт завершено, актуальних товарів: %s', len(stock))

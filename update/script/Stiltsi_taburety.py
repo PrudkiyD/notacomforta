@@ -12,9 +12,9 @@ logger = logging.getLogger(__name__)
 
 
 def get_stiltsi_taburety_modul_lux():
-    logger.info("Стільці і табурети модуль люкс")
+    logger.info('get_stiltsi_taburety_modul_lux: початок імпорту')
     path = File.objects.get(id=27).files
-    logger.info(path)
+    logger.info('Файл: %s', path)
     book = openpyxl.load_workbook(filename=path)
     sheet = book.worksheets[0]
     prod_id = 0
@@ -39,6 +39,7 @@ def get_stiltsi_taburety_modul_lux():
                 try:
                     price = str(round(float(sheet[r][3].value)))
                 except:
+                    logger.debug('Ціну не розпізнано (рядок %s)', r, exc_info=True)
                     price = ''
 
                 size = size.split('*')
@@ -65,11 +66,11 @@ def get_stiltsi_taburety_modul_lux():
 
                     prod_id += 1
 
-                    logger.info('-'*50)
-                    logger.info(prom)
-                    logger.info(f"{prod_id} {name} {size} {price}")
+                    logger.debug('external_id: %s', prom)
+                    logger.info('Зчитано товар №%s: %s, розмір %s, ціна %s', prod_id, name, size, price)
 
-    logger.info("Додаємо записи в базу")
+    logger.info('Додаємо записи в базу')
+    logger.info('Зчитано: товарів %s, цін %s', len(cards), len(size_cards))
     for item in cards:
         category = Category.objects.get(id=14)
         manufacturer = 22
@@ -96,7 +97,7 @@ def get_stiltsi_taburety_modul_lux():
 
                         index += 1
 
-                logger.info(f"old {product[0].name}")
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
             # Додаємо новий товар
             else:
@@ -130,7 +131,9 @@ def get_stiltsi_taburety_modul_lux():
 
                         main_price = False
 
-                logger.info(f"new {item['name']}")
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
         except Exception as ex:
-            logger.exception(ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
+
+    logger.info('get_stiltsi_taburety_modul_lux: імпорт завершено')

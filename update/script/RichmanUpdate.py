@@ -9,11 +9,12 @@ logger = logging.getLogger(__name__)
 
 
 def get_products_richman():
+    logger.info('get_products_richman: початок імпорту')
     paths = [File.objects.get(id=8).files,]
     
     for path in paths:
 
-        logger.info(path)
+        logger.info('Файл: %s', path)
         book = openpyxl.load_workbook(filename=path)
         sheet = book["Ціни"]
 
@@ -84,7 +85,7 @@ def get_products_richman():
 
 
 
-                    logger.info(f"{art} {name} {group}")
+                    logger.info('Зчитано товар: %s, група %s (external_id=%s)', name, group, art)
 
 
     #Оновлюємо ціни
@@ -117,7 +118,7 @@ def get_products_richman():
 
                         index += 1
 
-                logger.info('old', product[0].name)
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
                 
 
@@ -156,7 +157,7 @@ def get_products_richman():
 
                 
 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
                 
 
@@ -164,10 +165,10 @@ def get_products_richman():
 
         except Exception as ex:
             
-            logger.info(ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
 
     #Видаляємо товар якого немає в наявності
-    logger.info(stock)
+    logger.info('Актуальних товарів: %s', len(stock))
     
     products = Product.objects.filter(external_category=external_category)
 
@@ -176,5 +177,7 @@ def get_products_richman():
         if product.id not in stock:
             product.delete()
 
-            logger.info(f'Видалино: ', {product.name})
+            logger.info('Видалено товар: %s (external_id=%s)', product.name, product.external_id)
+
+    logger.info('get_products_richman: імпорт завершено, актуальних товарів: %s', len(stock))
     

@@ -13,9 +13,10 @@ logger = logging.getLogger(__name__)
 
 
 def get_kukhonni_kutochky_yudin():
+    logger.info('get_kukhonni_kutochky_yudin: початок імпорту')
     path = File.objects.get(id=25).files
     
-    logger.info(path)
+    logger.info('Файл: %s', path)
 
     book = openpyxl.load_workbook(filename=path)
     sheet_name = ["КУХОННІ",]
@@ -58,10 +59,7 @@ def get_kukhonni_kutochky_yudin():
                             'name': name,
                         })
                     
-                    logger.info((
-                        f'{prod_id}: {prom}\n'
-                        f'Назва: {name}\n'
-                    ))
+                    logger.info('Зчитано товар №%s: %s (external_id=%s)', prod_id, name, prom)
                         
                     
                     tkan = 0
@@ -86,6 +84,7 @@ def get_kukhonni_kutochky_yudin():
 
     stock = []
 
+    logger.info('Зчитано: товарів %s, цін %s', len(cards), len(size_cards))
     for item in cards:
         category = Category.objects.get(id=15)
         manufacturer = 28
@@ -113,7 +112,7 @@ def get_kukhonni_kutochky_yudin():
 
                         index += 1
 
-                logger.info('old', product[0].name)
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
                 
 
@@ -150,7 +149,7 @@ def get_kukhonni_kutochky_yudin():
 
                 product.save()
 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
                 
 
@@ -158,7 +157,7 @@ def get_kukhonni_kutochky_yudin():
 
         except Exception as ex:
             
-            logger.info(ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
     
     #Видаляємо товар якого немає в наявності
     products = Product.objects.filter(external_category=external_category)
@@ -170,10 +169,13 @@ def get_kukhonni_kutochky_yudin():
 
             
 
-            logger.info('Видалино: ', product.name)
+            logger.info('Видалено товар: %s (external_id=%s)', product.name, product.external_id)
+
+    logger.info('get_kukhonni_kutochky_yudin: імпорт завершено, актуальних товарів: %s', len(stock))
 
 
 def get_kukhonni_kutochky_kompanit():
+    logger.info('get_kukhonni_kutochky_kompanit: початок імпорту')
     type_link = [File.objects.get(id=37).url
                  ]
 
@@ -231,8 +233,8 @@ def get_kukhonni_kutochky_kompanit():
         size = ['', '']
 
 
-        logger.info(url['url'])
-        logger.info(name)
+        logger.info('Читаємо товар: %s', url['url'])
+        logger.info('Назва товару: %s', name)
 
         for i in prop_list:
             val = i.get_text()
@@ -265,7 +267,7 @@ def get_kukhonni_kutochky_kompanit():
 
         for i in img_list:
             img = i.get('data-mfp-src')
-            logger.info(img)
+            logger.debug('Зображення: %s', img)
             img_name = img.split('/')[len(img.split('/')) - 1]
 
             img_cards.append({
@@ -274,13 +276,13 @@ def get_kukhonni_kutochky_kompanit():
                 'url': img
             })
 
-        logger.info(size)
-        logger.info('-------------------------------')
+        logger.debug('Розмір: %s', size)
 
     #Додаємо записи в базу
     
     stock = []
 
+    logger.info('Зчитано: товарів %s, цін %s', len(cards), len(size_cards))
     for item in cards:
         category = Category.objects.get(id=15)
         manufacturer = 19
@@ -297,7 +299,7 @@ def get_kukhonni_kutochky_kompanit():
             )
 
             if product.exists():
-                logger.info('old', product[0].name)
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
                 
 
@@ -348,6 +350,7 @@ def get_kukhonni_kutochky_kompanit():
                                 is_main=main_img
                             )
                         except:
+                            logger.warning('Не вдалося завантажити зображення, зберігаємо посилання: %s', i['url'], exc_info=True)
                             images_product = ProductImage.objects.create(
                                 product=product,
                                 image=str(i['url']),
@@ -359,7 +362,7 @@ def get_kukhonni_kutochky_kompanit():
 
                 product.save()
 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
                 
 
@@ -367,7 +370,7 @@ def get_kukhonni_kutochky_kompanit():
 
         except Exception as ex:
             
-            logger.info("Помилка при оновленню товара: ", ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
 
     
     #Видаляємо товар якого немає в наявності
@@ -380,4 +383,6 @@ def get_kukhonni_kutochky_kompanit():
 
             
 
-            logger.info('Видалино: ', product.name)
+            logger.info('Видалено товар: %s (external_id=%s)', product.name, product.external_id)
+
+    logger.info('get_kukhonni_kutochky_kompanit: імпорт завершено, актуальних товарів: %s', len(stock))

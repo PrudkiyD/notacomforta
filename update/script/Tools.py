@@ -1,5 +1,8 @@
 from catalog.models import Product
 from googletrans import Translator
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 #ff
@@ -33,6 +36,7 @@ def change_category(manufacturer, old_category, external_id, external_category):
         product = product.first()
         product.external_category = external_category
         product.save()
+        logger.info('Змінено external_category: %s -> %s, товар %s (id=%s)', old_category, external_category, product.name, product.id)
 
 
 def change_category_modul(manufacturer, old_category, external_id, external_category, seria):
@@ -48,6 +52,7 @@ def change_category_modul(manufacturer, old_category, external_id, external_cate
         product = product.first()
         product.external_category = external_category
         product.save()
+        logger.info('Змінено external_category: %s -> %s, товар %s (id=%s)', old_category, external_category, product.name, product.id)
 
 
 

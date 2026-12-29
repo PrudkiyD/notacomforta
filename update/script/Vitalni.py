@@ -12,8 +12,9 @@ import logging
 logger = logging.getLogger(__name__)
 
 def get_vitalni_products_bmk():
+    logger.info('get_vitalni_products_bmk: початок імпорту')
     path = File.objects.get(id=23).files
-    logger.info(path)
+    logger.info('Файл: %s', path)
     in_stock = []
     external_category = 'get_vitalni_products_bmk'
     stock = []
@@ -32,7 +33,6 @@ def get_vitalni_products_bmk():
                     price = int(sheet[i][7].value)
                     prom = str(sheet[i][3].value)
 
-                    logger.info('-'*50)
 
                     #Оновлюємо дані
                     category = Category.objects.get(id=5)
@@ -53,7 +53,7 @@ def get_vitalni_products_bmk():
                         #Оновлюємо
                         seria = serias.first()
 
-                        logger.info(f"old modul: {seria.name}")
+                        logger.info('Серія вже існує: %s (id=%s)', seria.name, seria.id)
                         
 
                         
@@ -67,7 +67,7 @@ def get_vitalni_products_bmk():
                         )
                         seria.save()
 
-                        logger.info(f'new modul: {name}')
+                        logger.info('Додано серію: %s (id=%s)', name, seria.id)
 
                         
                     #---------------------------------------------------
@@ -90,9 +90,9 @@ def get_vitalni_products_bmk():
                         product_price.save()
 
                         stock.append(product.id)
-                        logger.info(f"old: {product.name}")
-                        logger.info(f"Ціна з прайса {price}")
-                        logger.info(f"Оновлена ціна {product_price.price}")
+                        logger.info('Оновлено товар: %s (id=%s)', product.name, product.id)
+                        logger.debug('Ціна з прайса: %s', price)
+                        logger.debug('Оновлена ціна: %s', product_price.price)
 
                         
                     
@@ -117,19 +117,17 @@ def get_vitalni_products_bmk():
                         )
 
                         stock.append(product.id)
-                        logger.info(f'new: {name}')
+                        logger.info('Додано товар: %s (id=%s)', name, product.id)
 
                         
                     #---------------------------------------------------
                 except Exception as ex:
-                    logger.info("Error")
-                    logger.info(ex)
-                    logger.info("Error")
+                    logger.info('Читання списку зупинено на рядку %s: %r', i, ex)
                     row = i
                     break
 
 
-    logger.info("-=Модульні=-")
+    logger.info('Читаємо модульні вітальні')
 
     for r in range(sheet.max_row):
         r += row
@@ -143,7 +141,6 @@ def get_vitalni_products_bmk():
             prom = cell.lower()
             prom = prom.replace(' ', '')
 
-            logger.info('-'*50)
 
             #Оновлюємо дані
             category = Category.objects.get(id=5)
@@ -164,7 +161,7 @@ def get_vitalni_products_bmk():
                 #Оновлюємо
                 seria = serias.first()
 
-                logger.info(f"old modul: {seria.name}")
+                logger.info('Серія вже існує: %s (id=%s)', seria.name, seria.id)
 
                 
 
@@ -177,7 +174,7 @@ def get_vitalni_products_bmk():
                 )
                 seria.save()
 
-                logger.info(f'new modul: {name}')
+                logger.info('Додано серію: %s (id=%s)', name, seria.id)
 
 
                 
@@ -207,9 +204,9 @@ def get_vitalni_products_bmk():
                         product_price.save()
 
                         stock.append(product.id)
-                        logger.info(f"old: {product.name}")
-                        logger.info(f"Ціна з прайса {price}")
-                        logger.info(f"Оновлена ціна {product_price.price}")
+                        logger.info('Оновлено товар: %s (id=%s)', product.name, product.id)
+                        logger.debug('Ціна з прайса: %s', price)
+                        logger.debug('Оновлена ціна: %s', product_price.price)
                         
 
                         
@@ -235,36 +232,41 @@ def get_vitalni_products_bmk():
                         )
 
                         stock.append(product.id)
-                        logger.info(f'new: {name}')
+                        logger.info('Додано товар: %s (id=%s)', name, product.id)
 
                         
                     #---------------------------------------------------
 
-                    logger.info(f"{name} - {prom} - {price}")
+                    logger.debug('Оброблено рядок: %s, ціна %s (external_id=%s)', name, price, prom)
                 except:
+                    logger.debug('Список товарів закінчився на рядку %s', r, exc_info=True)
                     break
 
-    logger.info(f"Оновлено {len(stock)} товарів")
+    logger.info('Актуальних товарів: %s', len(stock))
 
     #Видаляємо товар якого немає в наявності
     products = Product.objects.filter(external_category=external_category).all()
-    logger.info(f"Товарів з external_category {external_category} {len(products)}")
-    logger.info('Видаляємо товар якого немає в наявності')
+    logger.info('Товарів у базі з external_category=%s: %s', external_category, len(products))
+    logger.info('Видаляємо товари, яких немає в наявності')
     for product in products:
         if product.id not in stock:
-            logger.info(f"Видалено: {product.name}")
+            logger.info('Видаляємо товар: %s (external_id=%s)', product.name, product.external_id)
             product.delete()
             
     
+    logger.info('Видаляємо порожні серії')
     Seria.objects.filter(products__isnull=True).delete()
+
+    logger.info('get_vitalni_products_bmk: імпорт завершено, актуальних товарів: %s', len(stock))
     
 
 
 def get_vitalni_products_gerbor():
+    logger.info('get_vitalni_products_gerbor: початок імпорту')
     path = File.objects.get(id=22).files
     stock = []
     external_category = 'get_vitalni_products_gerbor'
-    logger.info(path)
+    logger.info('Файл: %s', path)
     book = openpyxl.load_workbook(filename=path)
     sheet = book.worksheets[0]
     for i in range(sheet.max_row):
@@ -272,7 +274,7 @@ def get_vitalni_products_gerbor():
         cell = str(sheet[i][2].value)
         equal = re.search('Вітальні', cell)
         if equal:
-            logger.info("Розділ вітальні знайдено ...")
+            logger.info('Знайдено розділ: %s (рядок %s)', cell, i)
             while True:
                 i +=1
                 try:
@@ -280,7 +282,6 @@ def get_vitalni_products_gerbor():
                     price = int(sheet[i][7].value)
                     prom = str(sheet[i][3].value)
 
-                    logger.info('-'*50)
 
                     #Оновлюємо дані
                     category = Category.objects.get(id=5)
@@ -295,7 +296,7 @@ def get_vitalni_products_gerbor():
                         #Оновлюємо
                         seria = serias.first()
 
-                        logger.info(f"old modul: {seria.name}")
+                        logger.info('Серія вже існує: %s (id=%s)', seria.name, seria.id)
 
                         
 
@@ -308,7 +309,7 @@ def get_vitalni_products_gerbor():
                         )
                         seria.save()
 
-                        logger.info(f'new modul: {name}')
+                        logger.info('Додано серію: %s (id=%s)', name, seria.id)
 
                         
                     #---------------------------------------------------
@@ -331,7 +332,7 @@ def get_vitalni_products_gerbor():
                         product_price.save()
 
                         stock.append(product.id)
-                        logger.info(f"old: {product.name}")
+                        logger.info('Оновлено товар: %s (id=%s)', product.name, product.id)
 
                         
                     
@@ -356,28 +357,31 @@ def get_vitalni_products_gerbor():
                         )
 
                         stock.append(product.id)
-                        logger.info(f'new: {name}')
+                        logger.info('Додано товар: %s (id=%s)', name, product.id)
 
                         
                     #---------------------------------------------------
                     
 
                 except Exception as ex:
-                    logger.info(ex)
+                    logger.info('Читання списку зупинено на рядку %s: %r', i, ex)
                     break
 
 
     #Видаляємо товар якого немає в наявності
     products = Product.objects.filter(external_category=external_category).all()
-    logger.info('Видаляємо товар якого немає в наявності')
-    logger.info(stock)
+    logger.info('Видаляємо товари, яких немає в наявності')
+    logger.info('Актуальних товарів: %s', len(stock))
     for product in products:
 
         if product.id not in stock:
             product.delete()
-            logger.info( product.name)
+            logger.info('Видалено товар: %s (external_id=%s)', product.name, product.external_id)
     
+    logger.info('Видаляємо порожні серії')
     Seria.objects.filter(products__isnull=True).delete()
+
+    logger.info('get_vitalni_products_gerbor: імпорт завершено, актуальних товарів: %s', len(stock))
         
 def get_vitalni_products_svitmebliv():
     logger.info('get_vitalni_products_svitmebliv: початок імпорту')
@@ -680,8 +684,9 @@ def get_vitalni_products_svitmebliv():
 
 
 def get_vitalni_products_comfortmebli():
+    logger.info('get_vitalni_products_comfortmebli: початок імпорту')
     path = File.objects.get(id=31).files
-    logger.info(path)
+    logger.info('Файл: %s', path)
     book = openpyxl.load_workbook(filename=path)
     sheet = book.worksheets[0]
     
@@ -728,7 +733,7 @@ def get_vitalni_products_comfortmebli():
                 'name':name,
             })
 
-            logger.info(prom, '-->', name, '->', price)
+            logger.info('Зчитано товар: %s, ціна %s (external_id=%s)', name, price, prom)
 
             for img in img_list:
                 try:
@@ -740,14 +745,14 @@ def get_vitalni_products_comfortmebli():
                     })
 
                 except Exception as ex:
-                    logger.info(f'///-------{ex}---------///')
+                    logger.warning('Не вдалося обробити посилання на зображення: %s', img, exc_info=True)
 
-            logger.info('-------------------------')
 
 
     #Оновлення товара
     stock = []
 
+    logger.info('Зчитано: серій %s, товарів %s', len(modul_cards), len(product_cards))
     for m in modul_cards:
         manufacturer = 1
         external_category = 'get_vitalni_products_comfortmebli'
@@ -758,7 +763,7 @@ def get_vitalni_products_comfortmebli():
         if seria.exists():
             #Оновлюємо
             seria = seria.first()
-            logger.info(f"old: {seria.name}")
+            logger.info('Серія вже існує: %s (id=%s)', seria.name, seria.id)
 
             
 
@@ -770,7 +775,7 @@ def get_vitalni_products_comfortmebli():
                 manufacturer_id=manufacturer
             )
             seria.save()
-            logger.info(f"new: {m['name']}")
+            logger.info('Додано серію: %s (id=%s)', m['name'], seria.id)
 
             
 
@@ -792,7 +797,7 @@ def get_vitalni_products_comfortmebli():
                             price.price = p['price']
                             price.save()
 
-                        logger.info(f"old: {  product.name}")
+                        logger.info('Оновлено товар: %s (id=%s)', product.name, product.id)
 
                         
 
@@ -827,7 +832,7 @@ def get_vitalni_products_comfortmebli():
 
                         for i in img_cards:
                             if i['id'] == p['id']:
-                                logger.info(i['url'])
+                                logger.debug('Завантажуємо зображення: %s', i['url'])
                                 try:
                                     img_bytes = requests.get(i['url'], headers=HEADERS).content
                                     with open(product_images_path + i['img'], "wb") as f:
@@ -839,7 +844,7 @@ def get_vitalni_products_comfortmebli():
                                         is_main=main_img
                                     )
                                 except Exception as ex:
-                                    logger.info(ex)
+                                    logger.warning('Не вдалося завантажити зображення, зберігаємо посилання: %s', i['url'], exc_info=True)
                                     images_product = ProductImage.objects.create(
                                         product=product,
                                         image=str(i['url']),
@@ -853,14 +858,13 @@ def get_vitalni_products_comfortmebli():
                         
                         product.category.add(category)
 
-                        logger.info(f"new: {p['name']}")
+                        logger.info('Додано товар: %s (id=%s)', p['name'], product.id)
 
                         
 
                         stock.append(product.id)
 
 
-        logger.info('-'*50)
 
     #Видаляємо товар якого немає в наявності
     products = Product.objects.filter(external_category=external_category)
@@ -872,6 +876,9 @@ def get_vitalni_products_comfortmebli():
 
             
 
-            logger.info( product.name)
+            logger.info('Видалено товар: %s (external_id=%s)', product.name, product.external_id)
 
+    logger.info('Видаляємо порожні серії')
     Seria.objects.filter(products__isnull=True).delete()
+
+    logger.info('get_vitalni_products_comfortmebli: імпорт завершено, актуальних товарів: %s', len(stock))

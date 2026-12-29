@@ -11,10 +11,11 @@ logger = logging.getLogger(__name__)
 
 
 def get_matrasy_matrolux():
-    logger.info('Start ...')
+    logger.info('get_matrasy_matrolux: початок імпорту')
+    logger.info('Завантажуємо фід')
     req = requests.get(File.objects.get(id=18).url,headers=HEADERS)  
     src = req.text
-    logger.info(src[:500])
+    logger.info('Фід отримано: статус %s, %s символів', req.status_code, len(src))
 
     soup = BeautifulSoup(src, 'xml')
     item = soup.find_all('offer')
@@ -35,7 +36,7 @@ def get_matrasy_matrolux():
             offer_list.append(offer_id)
             picture = i.find_all('picture')
             img_list = []
-            logger.info(len(offer_list), '-->', name_list[0], '-->', prom)
+            logger.info('Зчитано товар №%s: %s (external_id=%s)', len(offer_list), name_list[0], prom)
 
             for i in picture:
                 img_list.append(i.get_text())
@@ -74,12 +75,14 @@ def get_matrasy_matrolux():
                     size[0] = p.get_text().split('x')[0]
                     size[1] = p.get_text().split('x')[1]
                 except:
+                    logger.debug('Не вдалося розпізнати розмір', exc_info=True)
                     pass
 
             if p.get('name') == 'Тип пружинного блоку':
                 try:
                     option = p.get_text()
                 except:
+                    logger.debug('Не вдалося прочитати тип пружинного блоку', exc_info=True)
                     pass
 
         size_cards.append({
@@ -99,6 +102,7 @@ def get_matrasy_matrolux():
 
     stock = []
 
+    logger.info('Зчитано: товарів %s, цін %s', len(cards), len(size_cards))
     for item in cards:
         category = Category.objects.get(id=10)
         manufacturer = 23
@@ -144,7 +148,7 @@ def get_matrasy_matrolux():
                         main_price = False
                 
 
-                logger.info('old', product.name)
+                logger.info('Оновлено товар: %s (id=%s)', product.name, product.id)
 
                 
                 
@@ -202,6 +206,7 @@ def get_matrasy_matrolux():
                                 is_main=main_img
                             )
                         except:
+                            logger.warning('Не вдалося завантажити зображення, зберігаємо посилання: %s', i['url'], exc_info=True)
                             images_product = ProductImage.objects.create(
                                 product=product,
                                 image=str(i['url']),
@@ -213,7 +218,7 @@ def get_matrasy_matrolux():
 
                 product.save()
 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
                 
 
@@ -221,7 +226,7 @@ def get_matrasy_matrolux():
 
         except Exception as ex:
             
-            logger.info(ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
 
 
     #Видаляємо товар якого немає в наявності
@@ -234,13 +239,16 @@ def get_matrasy_matrolux():
 
             
 
-            logger.info('Видалино: ', product.name)
+            logger.info('Видалено товар: %s (external_id=%s)', product.name, product.external_id)
+
+    logger.info('get_matrasy_matrolux: імпорт завершено, актуальних товарів: %s', len(stock))
 
 def get_matrasy_emm():
-    logger.info('Start...')
+    logger.info('get_matrasy_emm: початок імпорту')
+    logger.info('Завантажуємо фід')
 
     src = requests.get(File.objects.get(id=19).url,headers=HEADERS).text
-    logger.info('Get src ---///')
+    logger.info('Фід отримано: %s символів', len(src))
 
     soup = BeautifulSoup(src, 'xml')
     item = soup.find_all('offer')
@@ -295,6 +303,7 @@ def get_matrasy_emm():
             oldprice = str(i.find('oldprice').get_text()).replace(' ', '')
             sale = True
         except:
+            logger.debug('Стару ціну не вказано', exc_info=True)
             oldprice = None
             sale = False
 
@@ -326,6 +335,7 @@ def get_matrasy_emm():
                 'sale':sale
             })
         except:
+            logger.debug('Не вдалося прочитати параметри пропозиції %s', offer_id, exc_info=True)
             size_cards.append({
                 'id': offer_id,
                 'option': option,
@@ -345,6 +355,7 @@ def get_matrasy_emm():
 
     stock = []
 
+    logger.info('Зчитано: товарів %s, цін %s', len(cards), len(size_cards))
     for item in cards:
         category = Category.objects.get(id=10)
         manufacturer = 15
@@ -386,7 +397,7 @@ def get_matrasy_emm():
                         main_price = False
                 
 
-                logger.info('old', product.name)
+                logger.info('Оновлено товар: %s (id=%s)', product.name, product.id)
 
                 
 
@@ -441,6 +452,7 @@ def get_matrasy_emm():
                                 is_main=main_img
                             )
                         except:
+                            logger.warning('Не вдалося завантажити зображення, зберігаємо посилання: %s', i['url'], exc_info=True)
                             images_product = ProductImage.objects.create(
                                 product=product,
                                 image=str(i['url']),
@@ -452,7 +464,7 @@ def get_matrasy_emm():
 
                 product.save()
 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
                 
 
@@ -460,7 +472,7 @@ def get_matrasy_emm():
 
         except Exception as ex:
             
-            logger.info(ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
 
     #Видаляємо товар якого немає в наявності
     products = Product.objects.filter(external_category=external_category)
@@ -472,10 +484,13 @@ def get_matrasy_emm():
 
             
 
-            logger.info('Видалино: ', product.name)
+            logger.info('Видалено товар: %s (external_id=%s)', product.name, product.external_id)
+
+    logger.info('get_matrasy_emm: імпорт завершено, актуальних товарів: %s', len(stock))
 
 
 def get_matrasy_eurosleep():
+    logger.info('get_matrasy_eurosleep: початок імпорту')
     cards = []
     img_cards = []
     size_cards = []
@@ -494,7 +509,7 @@ def get_matrasy_eurosleep():
     for p in pagination:
         pag = p.get('href')
         if pag not in pag_list:
-            logger.info(pag)
+            logger.info('Знайдено сторінку: %s', pag)
             pag_list.append(pag)
 
 
@@ -505,7 +520,7 @@ def get_matrasy_eurosleep():
     for p in pagination:
         pag = p.get('href')
         if pag not in pag_list:
-            logger.info(pag)
+            logger.info('Знайдено сторінку: %s', pag)
             pag_list.append(pag)
 
     # Забераємо посилання на товар
@@ -524,7 +539,7 @@ def get_matrasy_eurosleep():
                     'num': len(prod_link),
                     'url': link
                 })
-                logger.info(len(prod_link) - 1, ':', link)
+                logger.info('Знайдено посилання на товар №%s: %s', len(prod_link) - 1, link)
 
         time.sleep(3)
 
@@ -544,7 +559,7 @@ def get_matrasy_eurosleep():
 
         prom = url['url']
 
-        logger.info(url['num'], name)
+        logger.info('Зчитано товар №%s: %s', url['num'], name)
 
         cards.append({
             'id': url['num'],
@@ -575,9 +590,10 @@ def get_matrasy_eurosleep():
                     })
 
                 except:
+                    logger.debug('Не вдалося прочитати розмір або ціну', exc_info=True)
                     pass
 
-                logger.info(url['num'], size, price)
+                logger.debug('Товар №%s: розмір %s, ціна %s', url['num'], size, price)
         
         for i in img_list:
             img_name = i.get('href')
@@ -587,9 +603,8 @@ def get_matrasy_eurosleep():
                 'img': str(img_name).split('/')[-1],
                 'url': img_name
             })
-            logger.info(img_name)
+            logger.debug('Зображення: %s', img_name)
 
-        logger.info('----------------------------------------------------')
         time.sleep(1)
 
     #Оновлюємо ціни
@@ -597,6 +612,7 @@ def get_matrasy_eurosleep():
 
     stock = []
     
+    logger.info('Зчитано: товарів %s, цін %s', len(cards), len(size_cards))
     for item in cards:
         category = Category.objects.get(id=10)
         manufacturer = 16
@@ -637,7 +653,7 @@ def get_matrasy_eurosleep():
                         main_price = False
                 
 
-                logger.info('old', product.name)
+                logger.info('Оновлено товар: %s (id=%s)', product.name, product.id)
 
                 stock.append(product.id)
 
@@ -688,6 +704,7 @@ def get_matrasy_eurosleep():
                                 is_main=main_img
                             )
                         except:
+                            logger.warning('Не вдалося завантажити зображення, зберігаємо посилання: %s', i['url'], exc_info=True)
                             images_product = ProductImage.objects.create(
                                 product=product,
                                 image=str(i['url']),
@@ -699,13 +716,13 @@ def get_matrasy_eurosleep():
 
                 product.save()
 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
 
                 stock.append(product.id)
 
         except Exception as ex:
             
-            logger.info(ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
 
     #Видаляємо товар якого немає в наявності
     products = Product.objects.filter(external_category=external_category)
@@ -717,4 +734,6 @@ def get_matrasy_eurosleep():
 
             
 
-            logger.info('Видалино: ', product.name)
+            logger.info('Видалено товар: %s (external_id=%s)', product.name, product.external_id)
+
+    logger.info('get_matrasy_eurosleep: імпорт завершено, актуальних товарів: %s', len(stock))
