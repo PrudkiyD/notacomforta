@@ -11,14 +11,14 @@ import logging
 logger = logging.getLogger(__name__)
 
 def get_spalni_products_svitmebliv():
-    logger.info('Спальні ...')
+    logger.info('get_spalni_products_svitmebliv: початок імпорту')
     modul_cards = []
     product_cards = []
     modul_id = 0
     prod_id = 0
 
     path = File.objects.get(id=13).files
-    logger.info(path)
+    logger.info('Файл: %s', path)
     book = openpyxl.load_workbook(filename=path)
     sheet = book.worksheets[2]
 
@@ -27,6 +27,7 @@ def get_spalni_products_svitmebliv():
 
 
         if r == 100:
+            logger.info('Читання зупинено на рядку %s, усього рядків на аркуші: %s', r, sheet.max_row)
             break
 
         for c in range(sheet.max_column):
@@ -60,7 +61,7 @@ def get_spalni_products_svitmebliv():
                     'price': 0
                 })
 
-                logger.info(f"Спальня: {name}")
+                logger.info('Знайдено серію: %s (рядок %s)', name, r)
 
                 while True:
                     row += 1
@@ -81,11 +82,17 @@ def get_spalni_products_svitmebliv():
                         })
 
                     except:
+                        logger.debug('Список модулів закінчився на рядку %s', row, exc_info=True)
                         break
             else:
                 pass
 
     
+    logger.info('Зчитано з файлу: серій %s, товарів %s', len(modul_cards), len(product_cards))
+
+    if not modul_cards:
+        logger.warning('У файлі не знайдено жодної спальні')
+
     #Оновлення товара
     stock = []
 
@@ -99,7 +106,7 @@ def get_spalni_products_svitmebliv():
         if seria.exists():
             #Оновлюємо
             seria = seria.first()
-            logger.info(f"old: {seria.name}")
+            logger.info('Серія вже існує: %s (id=%s)', seria.name, seria.id)
 
             
 
@@ -111,7 +118,7 @@ def get_spalni_products_svitmebliv():
                 manufacturer_id=manufacturer
             )
             seria.save()
-            logger.info(f"new: {m['name']}")
+            logger.info('Додано серію: %s (id=%s)', seria.name, seria.id)
 
             
 
@@ -136,7 +143,10 @@ def get_spalni_products_svitmebliv():
                             price.price = p['price']
                             price.save()
 
-                        logger.info(f"old: {  product.name}")
+                        else:
+                            logger.warning('У товару немає ціни в базі, ціну %s не записано: %s (id=%s)', p['price'], product.name, product.id)
+
+                        logger.info('Оновлено товар: %s (id=%s)', product.name, product.id)
 
                         
 
@@ -164,7 +174,7 @@ def get_spalni_products_svitmebliv():
                         price.save()                        
                         product.category.add(category)
 
-                        logger.info(f"new: {p['name']}")
+                        logger.info('Додано товар: %s (id=%s)', product.name, product.id)
 
                         
 
@@ -184,11 +194,13 @@ def get_spalni_products_svitmebliv():
 
             
 
-            logger.info('Видалино: ', product.name)
+            logger.info('Видалено товар: %s (external_id=%s)', product.name, product.external_id)
 
     
-    Seria.objects.filter(products__isnull=True).delete()
+    deleted_series = Seria.objects.filter(products__isnull=True).delete()
+    logger.info('Видалено порожні серії: %s', deleted_series[1])
 
+    logger.info('get_spalni_products_svitmebliv: імпорт завершено, актуальних товарів: %s', len(stock))
 
 def get_spalni_products_comfortmebli():
     path = File.objects.get(id=33).files

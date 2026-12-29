@@ -9,14 +9,14 @@ import logging
 logger = logging.getLogger(__name__)
 
 def get_dytyachi_products_svitmebliv():
-    logger.info('Дитячі ...')
+    logger.info('get_dytyachi_products_svitmebliv: початок імпорту')
     modul_cards = []
     product_cards = []
     modul_id = 0
     prod_id = 0
 
     path = File.objects.get(id=13).files
-    logger.info(path)
+    logger.info('Файл: %s', path)
     book = openpyxl.load_workbook(filename=path)
     
     
@@ -25,6 +25,7 @@ def get_dytyachi_products_svitmebliv():
         r += 1
 
         if r == 100:
+            logger.info('Аркуш "%s": читання зупинено на рядку %s, усього рядків: %s', sheet.title, r, sheet.max_row)
             break
 
         for c in range(sheet.max_column):
@@ -57,6 +58,8 @@ def get_dytyachi_products_svitmebliv():
                     'des': None,
                     'price': 0
                 })
+
+                logger.info('Знайдено серію: %s (аркуш "%s", рядок %s)', name, sheet.title, r)
 
                 while True:
                     row += 1
@@ -77,6 +80,7 @@ def get_dytyachi_products_svitmebliv():
                         })
 
                     except:
+                        logger.debug('Список товарів закінчився на рядку %s', row, exc_info=True)
                         break
             else:
                 pass
@@ -86,6 +90,7 @@ def get_dytyachi_products_svitmebliv():
         r += 1
 
         if r == 100:
+            logger.info('Аркуш "%s": читання зупинено на рядку %s, усього рядків: %s', sheet.title, r, sheet.max_row)
             break
 
         for c in range(sheet.max_column):
@@ -118,6 +123,8 @@ def get_dytyachi_products_svitmebliv():
                     'des': None,
                     'price': 0
                 })
+
+                logger.info('Знайдено серію: %s (аркуш "%s", рядок %s)', name, sheet.title, r)
 
                 while True:
                     row += 1
@@ -139,6 +146,7 @@ def get_dytyachi_products_svitmebliv():
                         
 
                     except:
+                        logger.debug('Список товарів закінчився на рядку %s', row, exc_info=True)
                         break
             else:
                 pass
@@ -148,6 +156,7 @@ def get_dytyachi_products_svitmebliv():
         r += 1
 
         if r == 100:
+            logger.info('Аркуш "%s": читання зупинено на рядку %s, усього рядків: %s', sheet.title, r, sheet.max_row)
             break
 
         for c in range(sheet.max_column):
@@ -159,6 +168,8 @@ def get_dytyachi_products_svitmebliv():
             if match_1:
                 row = r
                 column = c+4
+
+                logger.info('Знайдено розділ: %s (аркуш "%s", рядок %s)', cell, sheet.title, r)
 
                 while True:
                     try:
@@ -189,6 +200,7 @@ def get_dytyachi_products_svitmebliv():
                         })
 
                     except:
+                        logger.debug('Список товарів закінчився на рядку %s', row, exc_info=True)
                         break
 
 
@@ -196,6 +208,11 @@ def get_dytyachi_products_svitmebliv():
                 pass
 
     
+    logger.info('Зчитано з файлу: серій %s, товарів %s', len(modul_cards), len(product_cards))
+
+    if not modul_cards:
+        logger.warning('У файлі не знайдено жодної дитячої')
+
     #Оновлення товара
 
     stock = []
@@ -210,7 +227,7 @@ def get_dytyachi_products_svitmebliv():
         if seria.exists():
             #Оновлюємо
             seria = seria.first()
-            logger.info(f"old: {seria.name}")
+            logger.info('Серія вже існує: %s (id=%s)', seria.name, seria.id)
 
             
 
@@ -222,7 +239,7 @@ def get_dytyachi_products_svitmebliv():
                 manufacturer_id=manufacturer
             )
             seria.save()
-            logger.info(f"new: {m['name']}")
+            logger.info('Додано серію: %s (id=%s)', seria.name, seria.id)
 
             
 
@@ -247,7 +264,10 @@ def get_dytyachi_products_svitmebliv():
                             price.price = p['price']
                             price.save()
 
-                        logger.info(f"old: {  product.name}")
+                        else:
+                            logger.warning('У товару немає ціни в базі, ціну %s не записано: %s (id=%s)', p['price'], product.name, product.id)
+
+                        logger.info('Оновлено товар: %s (id=%s)', product.name, product.id)
 
                         
 
@@ -277,7 +297,7 @@ def get_dytyachi_products_svitmebliv():
                         
                         product.category.add(category)
 
-                        logger.info(f"new: {p['name']}")
+                        logger.info('Додано товар: %s (id=%s)', product.name, product.id)
 
                         
 
@@ -295,11 +315,13 @@ def get_dytyachi_products_svitmebliv():
 
             
 
-            logger.info('Видалино: ', product.name)
+            logger.info('Видалено товар: %s (external_id=%s)', product.name, product.external_id)
 
     
-    Seria.objects.filter(products__isnull=True).delete()
+    deleted_series = Seria.objects.filter(products__isnull=True).delete()
+    logger.info('Видалено порожні серії: %s', deleted_series[1])
 
+    logger.info('get_dytyachi_products_svitmebliv: імпорт завершено, актуальних товарів: %s', len(stock))
 
 
 def get_dytyachi_products_comfortmebli():

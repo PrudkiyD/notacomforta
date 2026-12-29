@@ -592,9 +592,9 @@ def get_komody_tumby_lion():
 
 
 def get_komody_tumby_svitmebliv():
-    logger.info('Комоди та тумби ...')
+    logger.info('get_komody_tumby_svitmebliv: початок імпорту')
     path =File.objects.get(id=13).files
-    logger.info(path)
+    logger.info('Файл: %s', path)
     book = openpyxl.load_workbook(filename=path)
     sheet = book.worksheets[2]
 
@@ -609,6 +609,8 @@ def get_komody_tumby_svitmebliv():
             match = re.search('комоди', str(cell))
 
             if match:
+                logger.info('Знайдено розділ: %s (аркуш "%s", рядок %s)', cell, sheet.title, r)
+
                 while True:
                     r += 1
                     name = str(sheet[r][6].value)
@@ -628,10 +630,11 @@ def get_komody_tumby_svitmebliv():
                             'price': price,
                         })
 
-                        logger.info(prod_id, name, price)
+                        logger.info('Зчитано товар: %s, ціна %s (рядок %s)', name, price, r)
                         prod_id += 1
 
                     else:
+                        logger.debug('Список товарів закінчився на рядку %s', r)
                         break
     
     for c in range(sheet.max_column):
@@ -641,6 +644,8 @@ def get_komody_tumby_svitmebliv():
             match = re.search('Приліжкові тумби', str(cell))
 
             if match:
+                logger.info('Знайдено розділ: %s (аркуш "%s", рядок %s)', cell, sheet.title, r)
+
                 while True:
                     r += 1
                     name = str(sheet[r][6].value)
@@ -648,6 +653,7 @@ def get_komody_tumby_svitmebliv():
                     match = re.search('спальня', name)
 
                     if match:
+                        logger.debug('Список товарів закінчився на рядку %s', r)
                         break
                         
 
@@ -664,7 +670,7 @@ def get_komody_tumby_svitmebliv():
                             'price': price,
                         })
 
-                        logger.info(prod_id, name, price)
+                        logger.info('Зчитано товар: %s, ціна %s (рядок %s)', name, price, r)
                         prod_id += 1
 
     sheet = book.worksheets[0]
@@ -675,6 +681,8 @@ def get_komody_tumby_svitmebliv():
             match = re.search('ТВ - Тумби', str(cell))
 
             if match:
+                logger.info('Знайдено розділ: %s (аркуш "%s", рядок %s)', cell, sheet.title, r)
+
                 while True:
                     try:
                         r += 1
@@ -693,13 +701,19 @@ def get_komody_tumby_svitmebliv():
                             'price': price,
                         })
 
-                        logger.info(prod_id, name, price)
+                        logger.info('Зчитано товар: %s, ціна %s (рядок %s)', name, price, r)
                         prod_id += 1
 
                     except:
+                        logger.debug('Список товарів закінчився на рядку %s', r, exc_info=True)
                         break
 
     
+    logger.info('Зчитано з файлу: товарів %s, цін %s', len(cards), len(size_cards))
+
+    if not cards:
+        logger.warning('У файлі не знайдено жодного комода чи тумби')
+
     #Додаємо записи в базу
     stock = []
 
@@ -732,7 +746,7 @@ def get_komody_tumby_svitmebliv():
 
                         index += 1
 
-                logger.info('old', product[0].name)
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
                 
 
@@ -765,7 +779,7 @@ def get_komody_tumby_svitmebliv():
                         prace_product.save()
                         main_price = False
 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', product.name, product.id)
 
                 
 
@@ -773,7 +787,7 @@ def get_komody_tumby_svitmebliv():
 
         except Exception as ex:
             
-            logger.info(ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item['name'], item['prom'])
 
     #Видаляємо товар якого немає в наявності
     products = Product.objects.filter(external_category=external_category)
@@ -785,8 +799,9 @@ def get_komody_tumby_svitmebliv():
 
             
 
-            logger.info('Видалино: ', product.name)
-    
+            logger.info('Видалено товар: %s (external_id=%s)', product.name, product.external_id)
+
+    logger.info('get_komody_tumby_svitmebliv: імпорт завершено, актуальних товарів: %s', len(stock))    
 
 
 def get_komody_tumby_olimp():

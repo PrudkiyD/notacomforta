@@ -144,18 +144,18 @@ def get_peredpokoi_products_gerbor():
 
 
 def get_peredpokoi_products_svitmebliv():
-    logger.info('Передпокій ...')
+    logger.info('get_peredpokoi_products_svitmebliv: початок імпорту')
     modul_cards = []
     product_cards = []
     modul_id = 0
     prod_id = 0
 
     path = File.objects.get(id=13).files
-    logger.info(path)
+    logger.info('Файл: %s', path)
     book = openpyxl.load_workbook(filename=path)
     sheet = book.worksheets[0]
 
-    logger.info('Передпокій не модульний')
+    logger.info('Читаємо немодульні передпокої')
     for r in range(sheet.max_row):
         r += 1
         for c in range(sheet.max_column):
@@ -163,7 +163,7 @@ def get_peredpokoi_products_svitmebliv():
             match = re.search("Прихожі", cell)
 
             if match:
-                logger.info(cell)
+                logger.info('Знайдено розділ: %s (рядок %s)', cell, r)
                 while True:
                     r += 1
                     try:
@@ -192,9 +192,10 @@ def get_peredpokoi_products_svitmebliv():
 
 
                     except:
+                        logger.debug('Список передпокоїв закінчився на рядку %s', r, exc_info=True)
                         break
 
-    logger.info('Передпокій модульний')
+    logger.info('Читаємо модульні передпокої')
     for r in range(sheet.max_row):
         r += 1
         for c in range(sheet.max_column):
@@ -208,7 +209,7 @@ def get_peredpokoi_products_svitmebliv():
 
                 name = cell[7:]
                 
-                logger.info(name)
+                logger.info('Знайдено серію: %s (рядок %s)', name, r)
                 
                 column = c + 4
                 row = r
@@ -251,10 +252,11 @@ def get_peredpokoi_products_svitmebliv():
                         
 
                     except:
+                        logger.debug('Список модулів закінчився на рядку %s', row, exc_info=True)
                         break
             else:
                 pass
-    logger.info('Рене')
+    logger.info('Читаємо передпокої "Рене"')
     for r in range(sheet.max_row):
         r += 1
         for c in range(sheet.max_column):
@@ -268,7 +270,7 @@ def get_peredpokoi_products_svitmebliv():
 
                 name = cell
                 
-                logger.info(f"{modul_id} {name}")
+                logger.info('Знайдено серію: %s (рядок %s, modul_id=%s)', name, r, modul_id)
                 
                 column = c + 4
                 row = r
@@ -310,10 +312,16 @@ def get_peredpokoi_products_svitmebliv():
                         })
                     
                     except:
+                        logger.debug('Список модулів закінчився на рядку %s', row, exc_info=True)
                         break
             else:
                 pass
 
+
+    logger.info('Зчитано з файлу: серій %s, товарів %s', len(modul_cards), len(product_cards))
+
+    if not modul_cards:
+        logger.warning('У файлі не знайдено жодного передпокою')
 
     #Оновлення товара
     stock = []
@@ -328,7 +336,7 @@ def get_peredpokoi_products_svitmebliv():
         if seria.exists():
             #Оновлюємо
             seria = seria.first()
-            logger.info(f"old: {seria.name}")
+            logger.info('Серія вже існує: %s (id=%s)', seria.name, seria.id)
 
             
 
@@ -340,7 +348,7 @@ def get_peredpokoi_products_svitmebliv():
                 manufacturer_id=manufacturer
             )
             seria.save()
-            logger.info(f"new: {m['name']}")
+            logger.info('Додано серію: %s (id=%s)', seria.name, seria.id)
 
             
 
@@ -365,7 +373,10 @@ def get_peredpokoi_products_svitmebliv():
                             price.price = p['price']
                             price.save()
 
-                        logger.info(f"old: {  product.name}")
+                        else:
+                            logger.warning('У товару немає ціни в базі, ціну %s не записано: %s (id=%s)', p['price'], product.name, product.id)
+
+                        logger.info('Оновлено товар: %s (id=%s)', product.name, product.id)
 
                         
 
@@ -394,7 +405,7 @@ def get_peredpokoi_products_svitmebliv():
                         
                         product.category.add(category)
 
-                        logger.info(f"new: {p['name']}")
+                        logger.info('Додано товар: %s (id=%s)', product.name, product.id)
 
                         
 
@@ -413,11 +424,13 @@ def get_peredpokoi_products_svitmebliv():
 
             
 
-            logger.info('Видалино: ', product.name)
+            logger.info('Видалено товар: %s (external_id=%s)', product.name, product.external_id)
 
     
-    Seria.objects.filter(products__isnull=True).delete()
+    deleted_series = Seria.objects.filter(products__isnull=True).delete()
+    logger.info('Видалено порожні серії: %s', deleted_series[1])
 
+    logger.info('get_peredpokoi_products_svitmebliv: імпорт завершено, актуальних товарів: %s', len(stock))
 
 
 def get_peredpokoi_products_comfortmebli():

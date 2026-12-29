@@ -1131,7 +1131,7 @@ def get_shafi_mixmebli():
     
             
 def get_shafi_svitmebliv():
-    logger.info('Шафа ...')
+    logger.info('get_shafi_svitmebliv: початок імпорту')
     path = File.objects.get(id=13).files
     book = openpyxl.load_workbook(filename=path)
     sheet = book.worksheets[5]
@@ -1208,6 +1208,11 @@ def get_shafi_svitmebliv():
 
             prod_id += 1
 
+    logger.info('Зчитано з файлу: товарів %s, цін %s', len(product_cards), len(size_cards))
+
+    if not product_cards:
+        logger.warning('У файлі не знайдено жодного товару, усі наявні товари категорії буде видалено')
+
     #Оновлення товара
     stock = []
 
@@ -1221,7 +1226,7 @@ def get_shafi_svitmebliv():
         if seria.exists():
             #Оновлюємо
             seria = seria.first()
-            logger.info(f"old: {seria.name}")
+            logger.info('Серія вже існує: %s (id=%s)', seria.name, seria.id)
 
             
 
@@ -1233,7 +1238,7 @@ def get_shafi_svitmebliv():
                 manufacturer_id=manufacturer
             )
             seria.save()
-            logger.info(f"new: {m['name']}")
+            logger.info('Додано серію: %s (id=%s)', seria.name, seria.id)
 
             
 
@@ -1262,6 +1267,11 @@ def get_shafi_svitmebliv():
                                     index += 1
                                 
                                 except:
+                                    logger.warning(
+                                        'Не вдалося оновити ціну №%s (%s) товару %s (external_id=%s), створюємо нову',
+                                        index + 1, s['price'], p['name'], p['prom'],
+                                        exc_info=True,
+                                    )
                                     prace_product = ProductPrice.objects.create(
                                         product=product.first(),
                                         price=s['price'],
@@ -1270,7 +1280,7 @@ def get_shafi_svitmebliv():
 
                                     prace_product.save()
 
-                        logger.info(f"old: {  product.name}")
+                        logger.info('Оновлено товар: %s (id=%s)', product.name, product.id)
 
                         
 
@@ -1307,7 +1317,7 @@ def get_shafi_svitmebliv():
                         
                         product.category.add(category)
 
-                        logger.info(f"new: {p['name']}")
+                        logger.info('Додано товар: %s (id=%s)', product.name, product.id)
 
                         
 
@@ -1327,15 +1337,18 @@ def get_shafi_svitmebliv():
 
             
 
-            logger.info('Видалино: ', product.name)
+            logger.info('Видалено товар: %s (external_id=%s)', product.name, product.external_id)
 
     
-    Seria.objects.filter(products__isnull=True).delete()
+    deleted_series = Seria.objects.filter(products__isnull=True).delete()
+    logger.info('Видалено порожні серії: %s', deleted_series[1])
+
+    logger.info('get_shafi_svitmebliv: імпорт завершено, актуальних товарів: %s', len(stock))
         
 
 
 def get_stelazhi_svitmebliv():
-    logger.info('Шафа розпашні ...')
+    logger.info('get_stelazhi_svitmebliv: початок імпорту')
     path = File.objects.get(id=13).files
     book = openpyxl.load_workbook(filename=path)
     sheet = book.worksheets[0]
@@ -1393,7 +1406,13 @@ def get_stelazhi_svitmebliv():
                         prod_id += 1
 
                     except:
+                        logger.debug('Список стелажів закінчився на рядку %s', r, exc_info=True)
                         break
+
+    logger.info('Зчитано з файлу: товарів %s, цін %s', len(cards), len(size_cards))
+
+    if not cards:
+        logger.warning('У файлі не знайдено жодного стелажа')
 
     #Додаємо записи в базу
     stock = []
@@ -1426,7 +1445,7 @@ def get_stelazhi_svitmebliv():
 
                         index += 1
 
-                logger.info('old', product[0].name)
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
                 
 
@@ -1461,7 +1480,7 @@ def get_stelazhi_svitmebliv():
 
                 product.save()
 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', product.name, product.id)
 
                 
 
@@ -1469,7 +1488,7 @@ def get_stelazhi_svitmebliv():
 
         except Exception as ex:
             
-            logger.info("Помилка при оновленню товара: ", ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item['name'], item['prom'])
 
     #Видаляємо товар якого немає в наявності
     products = Product.objects.filter(external_category=external_category)
@@ -1481,4 +1500,6 @@ def get_stelazhi_svitmebliv():
 
             
 
-            logger.info('Видалино: ', product.name)
+            logger.info('Видалено товар: %s (external_id=%s)', product.name, product.external_id)
+
+    logger.info('get_stelazhi_svitmebliv: імпорт завершено, актуальних товарів: %s', len(stock))

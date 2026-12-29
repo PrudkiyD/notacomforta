@@ -845,9 +845,9 @@ def get_lizhka_product_everest():
 
 
 def get_lizhka_product_svitmebliv():
-    logger.info('Ліжка ...')
+    logger.info('get_lizhka_product_svitmebliv: початок імпорту')
     path = File.objects.get(id=13).files
-    logger.info(path)
+    logger.info('Файл: %s', path)
     book = openpyxl.load_workbook(filename=path)
     
     cards = []
@@ -939,6 +939,11 @@ def get_lizhka_product_svitmebliv():
                     break
 
 
+    logger.info('Зчитано з файлу: товарів %s, цін %s', len(cards), len(size_cards))
+
+    if not cards:
+        logger.warning('У файлі не знайдено жодного ліжка чи каркаса')
+
     #Додаємо записи в базу
 
     stock = []
@@ -974,6 +979,11 @@ def get_lizhka_product_svitmebliv():
                             index += 1
                         
                         except:
+                            logger.warning(
+                                'Не вдалося оновити ціну №%s (%s) товару %s (external_id=%s), створюємо нову',
+                                index + 1, s['price'], item['name'], item['prom'],
+                                exc_info=True,
+                            )
                             prace_product = ProductPrice.objects.create(
                                 product=product.first(),
                                 price=s['price'],
@@ -983,7 +993,7 @@ def get_lizhka_product_svitmebliv():
                             prace_product.save()
 
 
-                logger.info('old', product[0].name)
+                logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
 
                 
 
@@ -1019,7 +1029,7 @@ def get_lizhka_product_svitmebliv():
 
                 product.save()
 
-                logger.info('new', item['name'])
+                logger.info('Додано товар: %s (id=%s)', product.name, product.id)
 
                 
 
@@ -1027,7 +1037,7 @@ def get_lizhka_product_svitmebliv():
                 
         except Exception as ex:
             
-            logger.info("Помилка при оновленню товара: ", ex)
+            logger.exception('Помилка при обробці товару: %s (external_id=%s)', item['name'], item['prom'])
 
     #Видаляємо товар якого немає в наявності
     products = Product.objects.filter(external_category=external_category)
@@ -1039,7 +1049,9 @@ def get_lizhka_product_svitmebliv():
 
             
 
-            logger.info('Видалино: ', product.name)
+            logger.info('Видалено товар: %s (external_id=%s)', product.name, product.external_id)
+
+    logger.info('get_lizhka_product_svitmebliv: імпорт завершено, актуальних товарів: %s', len(stock))
 
 
 def get_lizhka_product_lion():
