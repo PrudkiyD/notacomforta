@@ -493,7 +493,7 @@ def get_stoly_modul_lux():
                     price = ''
 
                 size = size.split('*')
-                match = re.search('СТОЛИ-ТРЮМО', cell)
+                match = re.search('СТОЛИ-ТРЮМО|Стільці', cell)
 
                 if match:
                     break
