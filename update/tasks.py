@@ -14,6 +14,7 @@ logger = logging.getLogger(__name__)
 
 @shared_task
 def update_task(manufacturer):
+    logger.info(f"Отримано завдання на оновлення, manufacturer={manufacturer}")
 
     if manufacturer == 1:
         task_status = TaskExecution.objects.create(
@@ -26,6 +27,7 @@ def update_task(manufacturer):
             task_status.result = f"Розпочаслося ..."
             task_status.started_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення розпочато")
 
             Kyhni.get_seria_komfortmebli()
             Shafi.get_prod_komfortmebli()
@@ -41,8 +43,10 @@ def update_task(manufacturer):
             task_status.result = f"Завершено."
             task_status.finished_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення завершено за {task_status.finished_at - task_status.started_at}")
 
         except Exception as ex:
+            logger.exception(f"[{task_status.name}] Помилка оновлення")
             task_status.status = TaskExecution.Status.FAILED
             task_status.result = f"Сталася помилка."
             task_status.error = ex
@@ -59,6 +63,7 @@ def update_task(manufacturer):
             task_status.result = f"Розпочаслося ..."
             task_status.started_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення розпочато")
 
             #Kyhni.get_seri_svitmebliv() змінився сайт потрібен новий парсер
             '''Shafi.get_shafi_svitmebliv()
@@ -75,8 +80,10 @@ def update_task(manufacturer):
             task_status.result = f"Завершено."
             task_status.finished_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення завершено за {task_status.finished_at - task_status.started_at}")
 
         except Exception as ex:
+            logger.exception(f"[{task_status.name}] Помилка оновлення")
             task_status.status = TaskExecution.Status.FAILED
             task_status.result = f"Сталася помилка."
             task_status.error = ex
@@ -94,6 +101,7 @@ def update_task(manufacturer):
             task_status.result = f"Розпочаслося ..."
             task_status.started_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення розпочато")
         
             Shafi.get_link_matrolux()
             Myakimebli.get_myaki_mebli_matrolux()
@@ -108,8 +116,10 @@ def update_task(manufacturer):
             task_status.result = f"Завершено."
             task_status.finished_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення завершено за {task_status.finished_at - task_status.started_at}")
 
         except Exception as ex:
+            logger.exception(f"[{task_status.name}] Помилка оновлення")
             task_status.status = TaskExecution.Status.FAILED
             task_status.result = f"Сталася помилка."
             task_status.error = ex
@@ -127,6 +137,7 @@ def update_task(manufacturer):
             task_status.result = f"Розпочаслося ..."
             task_status.started_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення розпочато")
 
             Shafi.get_products_fenix()
 
@@ -134,8 +145,10 @@ def update_task(manufacturer):
             task_status.result = f"Завершено."
             task_status.finished_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення завершено за {task_status.finished_at - task_status.started_at}")
 
         except Exception as ex:
+            logger.exception(f"[{task_status.name}] Помилка оновлення")
             task_status.status = TaskExecution.Status.FAILED
             task_status.result = f"Сталася помилка."
             task_status.error = ex
@@ -153,6 +166,7 @@ def update_task(manufacturer):
             task_status.result = f"Розпочаслося ..."
             task_status.started_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення розпочато")
 
             RichmanUpdate.get_products_richman()
 
@@ -160,8 +174,10 @@ def update_task(manufacturer):
             task_status.result = f"Завершено."
             task_status.finished_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення завершено за {task_status.finished_at - task_status.started_at}")
 
         except Exception as ex:
+            logger.exception(f"[{task_status.name}] Помилка оновлення")
             task_status.status = TaskExecution.Status.FAILED
             task_status.result = f"Сталася помилка."
             task_status.error = ex
@@ -179,6 +195,7 @@ def update_task(manufacturer):
             task_status.result = f"Розпочаслося ..."
             task_status.started_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення розпочато")
 
             Lizhka.get_lizhka_product_lion() #Немає файла для оновлення
             Komody_tumby.get_komody_tumby_lion()
@@ -187,8 +204,10 @@ def update_task(manufacturer):
             task_status.result = f"Оновлення не перевірине. Відсутній файл оновлення для ліжок."
             task_status.finished_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення завершено за {task_status.finished_at - task_status.started_at}")
 
         except Exception as ex:
+            logger.exception(f"[{task_status.name}] Помилка оновлення")
             task_status.status = TaskExecution.Status.FAILED
             task_status.result = f"Сталася помилка. Оновлення не перевірине. Відсутній файл оновлення для ліжок."
             task_status.error = ex
@@ -206,6 +225,7 @@ def update_task(manufacturer):
             task_status.result = f"Розпочаслося ..."
             task_status.started_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення розпочато")
             
             Vitalni.get_vitalni_products_bmk()
         
@@ -213,8 +233,10 @@ def update_task(manufacturer):
             task_status.result = f"Завершено."
             task_status.finished_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення завершено за {task_status.finished_at - task_status.started_at}")
 
         except Exception as ex:
+            logger.exception(f"[{task_status.name}] Помилка оновлення")
             task_status.status = TaskExecution.Status.FAILED
             task_status.result = f"Сталася помилка."
             task_status.error = ex
@@ -232,6 +254,7 @@ def update_task(manufacturer):
             task_status.result = f"Розпочаслося ..."
             task_status.started_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення розпочато")
 
             Vitalni.get_vitalni_products_gerbor()
             Peredpokoi.get_peredpokoi_products_gerbor()
@@ -240,8 +263,10 @@ def update_task(manufacturer):
             task_status.result = f"Завершено."
             task_status.finished_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення завершено за {task_status.finished_at - task_status.started_at}")
 
         except Exception as ex:
+            logger.exception(f"[{task_status.name}] Помилка оновлення")
             task_status.status = TaskExecution.Status.FAILED
             task_status.result = f"Сталася помилка."
             task_status.error = ex
@@ -259,6 +284,7 @@ def update_task(manufacturer):
             task_status.result = f"Розпочаслося ..."
             task_status.started_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення розпочато")
 
             Lizhka.get_lizhka_product_everest()
             Komody_tumby.get_komody_tumby_everest()
@@ -267,8 +293,10 @@ def update_task(manufacturer):
             task_status.result = f"Завершено."
             task_status.finished_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення завершено за {task_status.finished_at - task_status.started_at}")
 
         except Exception as ex:
+            logger.exception(f"[{task_status.name}] Помилка оновлення")
             task_status.status = TaskExecution.Status.FAILED
             task_status.result = f"Сталася помилка."
             task_status.error = ex
@@ -286,6 +314,7 @@ def update_task(manufacturer):
             task_status.result = f"Розпочаслося ..."
             task_status.started_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення розпочато")
 
             #Shafi.get_shafi_neman()
             #Lizhka.get_lizhka_product_neman()
@@ -297,8 +326,10 @@ def update_task(manufacturer):
             task_status.result = f"Завершено."
             task_status.finished_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення завершено за {task_status.finished_at - task_status.started_at}")
 
         except Exception as ex:
+            logger.exception(f"[{task_status.name}] Помилка оновлення")
             task_status.status = TaskExecution.Status.FAILED
             task_status.result = f"Сталася помилка."
             task_status.error = ex
@@ -316,6 +347,7 @@ def update_task(manufacturer):
             task_status.result = f"Розпочаслося ..."
             task_status.started_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення розпочато")
 
             Lizhka.get_lizhka_product_estella() #Не оновлюємо
             
@@ -323,8 +355,10 @@ def update_task(manufacturer):
             task_status.result = f"Товари не оновлюються."
             task_status.finished_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення завершено за {task_status.finished_at - task_status.started_at}")
 
         except Exception as ex:
+            logger.exception(f"[{task_status.name}] Помилка оновлення")
             task_status.status = TaskExecution.Status.FAILED
             task_status.result = f"Сталася помилка. Товари не оновлюються."
             task_status.error = ex
@@ -342,6 +376,7 @@ def update_task(manufacturer):
             task_status.result = f"Розпочаслося ..."
             task_status.started_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення розпочато")
 
             Lizhka.get_lizhka_product_tenero()
         
@@ -349,8 +384,10 @@ def update_task(manufacturer):
             task_status.result = f"Завершено."
             task_status.finished_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення завершено за {task_status.finished_at - task_status.started_at}")
 
         except Exception as ex:
+            logger.exception(f"[{task_status.name}] Помилка оновлення")
             task_status.status = TaskExecution.Status.FAILED
             task_status.result = f"Сталася помилка."
             task_status.error = ex
@@ -368,6 +405,7 @@ def update_task(manufacturer):
             task_status.result = f"Розпочаслося ..."
             task_status.started_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення розпочато")
 
             Lizhka.get_lizhka_product_arbordrev()
             Komody_tumby.get_komody_tumby_arbordrev()
@@ -376,8 +414,10 @@ def update_task(manufacturer):
             task_status.result = f"Завершено."
             task_status.finished_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення завершено за {task_status.finished_at - task_status.started_at}")
 
         except Exception as ex:
+            logger.exception(f"[{task_status.name}] Помилка оновлення")
             task_status.status = TaskExecution.Status.FAILED
             task_status.result = f"Сталася помилка."
             task_status.error = ex
@@ -395,6 +435,7 @@ def update_task(manufacturer):
             task_status.result = f"Розпочаслося ..."
             task_status.started_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення розпочато")
             
             Matratsy.get_matrasy_emm()
 
@@ -402,8 +443,10 @@ def update_task(manufacturer):
             task_status.result = f"Завершено."
             task_status.finished_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення завершено за {task_status.finished_at - task_status.started_at}")
 
         except Exception as ex:
+            logger.exception(f"[{task_status.name}] Помилка оновлення")
             task_status.status = TaskExecution.Status.FAILED
             task_status.result = f"Сталася помилка."
             task_status.error = ex
@@ -421,6 +464,7 @@ def update_task(manufacturer):
             task_status.result = f"Розпочаслося ..."
             task_status.started_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення розпочато")
 
             Matratsy.get_matrasy_eurosleep()
         
@@ -428,8 +472,10 @@ def update_task(manufacturer):
             task_status.result = f"Завершено."
             task_status.finished_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення завершено за {task_status.finished_at - task_status.started_at}")
 
         except Exception as ex:
+            logger.exception(f"[{task_status.name}] Помилка оновлення")
             task_status.status = TaskExecution.Status.FAILED
             task_status.result = f"Сталася помилка."
             task_status.error = ex
@@ -447,6 +493,7 @@ def update_task(manufacturer):
             task_status.result = f"Розпочаслося ..."
             task_status.started_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення розпочато")
 
             Shafi.get_shafi_mixmebli()
             Myakimebli.get_myakimebli_mixmebli()
@@ -456,8 +503,10 @@ def update_task(manufacturer):
             task_status.result = f"Завершено."
             task_status.finished_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення завершено за {task_status.finished_at - task_status.started_at}")
 
         except Exception as ex:
+            logger.exception(f"[{task_status.name}] Помилка оновлення")
             task_status.status = TaskExecution.Status.FAILED
             task_status.result = f"Сталася помилка."
             task_status.error = ex
@@ -475,6 +524,7 @@ def update_task(manufacturer):
             task_status.result = f"Розпочаслося ..."
             task_status.started_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення розпочато")
 
             Kukhonni_kutochky.get_kukhonni_kutochky_kompanit()
             Lizhka.get_lizhka_kompanit()
@@ -484,8 +534,10 @@ def update_task(manufacturer):
             task_status.result = f"Завершено."
             task_status.finished_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення завершено за {task_status.finished_at - task_status.started_at}")
 
         except Exception as ex:
+            logger.exception(f"[{task_status.name}] Помилка оновлення")
             task_status.status = TaskExecution.Status.FAILED
             task_status.result = f"Сталася помилка."
             task_status.error = ex
@@ -503,6 +555,7 @@ def update_task(manufacturer):
             task_status.result = f"Розпочаслося ..."
             task_status.started_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення розпочато")
 
 
             Stoly.get_stoly_jam()
@@ -511,8 +564,10 @@ def update_task(manufacturer):
             task_status.result = f"Завершено."
             task_status.finished_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення завершено за {task_status.finished_at - task_status.started_at}")
 
         except Exception as ex:
+            logger.exception(f"[{task_status.name}] Помилка оновлення")
             task_status.status = TaskExecution.Status.FAILED
             task_status.result = f"Сталася помилка. {ex}"
             task_status.error = ex
@@ -530,6 +585,7 @@ def update_task(manufacturer):
             task_status.result = f"Розпочаслося ..."
             task_status.started_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення розпочато")
 
             Stoly.get_stoly_modul_lux()
             Stiltsi_taburety.get_stiltsi_taburety_modul_lux()
@@ -538,8 +594,10 @@ def update_task(manufacturer):
             task_status.result = f"Завершено."
             task_status.finished_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення завершено за {task_status.finished_at - task_status.started_at}")
 
         except Exception as ex:
+            logger.exception(f"[{task_status.name}] Помилка оновлення")
             task_status.status = TaskExecution.Status.FAILED
             task_status.result = f"Сталася помилка."
             task_status.error = ex
@@ -557,6 +615,7 @@ def update_task(manufacturer):
             task_status.result = f"Розпочаслося ..."
             task_status.started_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення розпочато")
 
             Myakimebli.get_myaki_mebli_yudin()
             Lizhka.get_lizhka_yudin()
@@ -566,8 +625,10 @@ def update_task(manufacturer):
             task_status.result = f"Завершено."
             task_status.finished_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення завершено за {task_status.finished_at - task_status.started_at}")
 
         except Exception as ex:
+            logger.exception(f"[{task_status.name}] Помилка оновлення")
             task_status.status = TaskExecution.Status.FAILED
             task_status.result = f"Сталася помилка."
             task_status.error = ex
@@ -585,6 +646,7 @@ def update_task(manufacturer):
             task_status.result = f"Розпочаслося ..."
             task_status.started_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення розпочато")
 
             Lizhka.get_lizhka_product_olimp()
             Komody_tumby.get_komody_tumby_olimp()
@@ -593,8 +655,10 @@ def update_task(manufacturer):
             task_status.result = f"Завершено."
             task_status.finished_at = timezone.now()
             task_status.save()
+            logger.info(f"[{task_status.name}] Оновлення завершено за {task_status.finished_at - task_status.started_at}")
 
         except Exception as ex:
+            logger.exception(f"[{task_status.name}] Помилка оновлення")
             task_status.status = TaskExecution.Status.FAILED
             task_status.result = f"Сталася помилка."
             task_status.error = ex
@@ -606,3 +670,4 @@ def update_task(manufacturer):
             height=Func(F('height'), Value(' '), Value(''), function='REPLACE'),
             depth=Func(F('depth'), Value(' '), Value(''), function='REPLACE')
             )
+    logger.info(f"Пробіли в розмірах прибрано, завдання завершено, manufacturer={manufacturer}")
