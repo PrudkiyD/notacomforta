@@ -12,6 +12,7 @@ logger = logging.getLogger(__name__)
 
 
 def get_stiltsi_taburety_modul_lux():
+    logger.info("Стільці і табурети модуль люкс")
     path = File.objects.get(id=27).files
     logger.info(path)
     book = openpyxl.load_workbook(filename=path)

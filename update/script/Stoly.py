@@ -420,6 +420,7 @@ def get_stoly_matrolux():
 
 
 def get_stoly_modul_lux():
+    logger.info("Столи модуль люкс")
     path = File.objects.get(id=27).files
     logger.info(path)
     book = openpyxl.load_workbook(filename=path)
