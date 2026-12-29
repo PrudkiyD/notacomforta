@@ -64,20 +64,19 @@ def get_stiltsi_taburety_modul_lux():
                     })
 
                     prod_id += 1
-                    
+
                     logger.info('-'*50)
                     logger.info(prom)
-                    logger.info(prod_id, name, size, price)
+                    logger.info(f"{prod_id} {name} {size} {price}")
 
-    
-    #Додаємо записи в базу
+    logger.info("Додаємо записи в базу")
     for item in cards:
         category = Category.objects.get(id=14)
         manufacturer = 22
         external_category = 'stiltsi_taburety'
 
         try:
-        #Оновлюємо ціну
+            # Оновлюємо ціну
             product = Product.objects.filter(
                 external_id=item['prom'],
                 manufacturer_id=manufacturer,
@@ -88,8 +87,6 @@ def get_stiltsi_taburety_modul_lux():
                 price = ProductPrice.objects.filter(product=product.first())
                 index = 0
 
-                
-
                 for s in size_cards:
                     if s['id'] == item['id']:
                         curent_price = price[index]
@@ -99,17 +96,15 @@ def get_stiltsi_taburety_modul_lux():
 
                         index += 1
 
-                logger.info('old', product[0].name)
+                logger.info(f"old {product[0].name}")
 
-                
-
-            #Додаємо новий товар
+            # Додаємо новий товар
             else:
                 product = Product.objects.create(
-                    published=True,  
-                    external_id=item['prom'],  
+                    published=True,
+                    external_id=item['prom'],
                     external_category=external_category,
-                    manufacturer_id=manufacturer,  
+                    manufacturer_id=manufacturer,
                     name=item['name'],
                 )
 
@@ -132,14 +127,10 @@ def get_stiltsi_taburety_modul_lux():
                         )
 
                         prace_product.save()
-                        
+
                         main_price = False
 
-                
-                logger.info('new', item['name'])
-
-                
+                logger.info(f"new {item['name']}")
 
         except Exception as ex:
-            
-            logger.info(ex)
+            logger.exception(ex)

@@ -430,49 +430,49 @@ def get_stoly_modul_lux():
     size_cards = []
 
     for r in range(sheet.max_row):
-            
-            r += 1
-            cell = str(sheet[r][0].value)
-            match = re.search('СТОЛИ СЕРВІРУВАЛЬНІ', cell)
 
-            if match:
-                r = r+3
-                while True:
-                    r += 1
+        r += 1
+        cell = str(sheet[r][0].value)
+        match = re.search('СТОЛИ СЕРВІРУВАЛЬНІ', cell)
 
-                    cell = str(sheet[r][0].value)
-                    name = str(sheet[r][1].value)
-                    size = str(sheet[r][2].value)
-                    try:
-                        price = str(round(float(sheet[r][3].value)))
-                    except:
-                        price = ''
+        if match:
+            r = r+3
+            while True:
+                r += 1
 
-                    size = size.split('*')
-                    match = re.search('СТОЛИ ОБІДНІ (СЛОДСЬКА ПРОГРАМА)', cell)
+                cell = str(sheet[r][0].value)
+                name = str(sheet[r][1].value)
+                size = str(sheet[r][2].value)
+                try:
+                    price = str(round(float(sheet[r][3].value)))
+                except:
+                    price = ''
 
-                    if match or len(size) == 1:
-                        break
+                size = size.split('*')
+                match = re.search('СТОЛИ ОБІДНІ (СЛОДСЬКА ПРОГРАМА)', cell)
 
-                    else:
+                if match or len(size) == 1:
+                    break
 
-                        cards.append({
-                            'id': prod_id,
-                            'prom':str(name).replace(' ', '').lower(),
-                            'name': name,
-                            'des': '',
-                        })
+                else:
 
-                        size_cards.append({
-                            'id': prod_id,
-                            'w': size[0],
-                            'd': size[1],
-                            'price': price,
-                        })
+                    cards.append({
+                        'id': prod_id,
+                        'prom': str(name).replace(' ', '').lower(),
+                        'name': name,
+                        'des': '',
+                    })
 
-                        prod_id += 1
+                    size_cards.append({
+                        'id': prod_id,
+                        'w': size[0],
+                        'd': size[1],
+                        'price': price,
+                    })
 
-                        logger.info(prod_id, name, size, price)
+                    prod_id += 1
+
+                    logger.info(f"{prod_id} {name} {size} {price}")
 
     for r in range(sheet.max_row):
         r += 1
@@ -502,7 +502,7 @@ def get_stoly_modul_lux():
 
                     cards.append({
                         'id': prod_id,
-                        'prom':str(name).replace(' ', '').lower(),
+                        'prom': str(name).replace(' ', '').lower(),
                         'name': name,
                         'des': '',
                     })
@@ -516,17 +516,16 @@ def get_stoly_modul_lux():
 
                     prod_id += 1
 
-                    logger.info(prod_id, name, size, price)
-    
+                    logger.info(f"{prod_id} {name} {size} {price}")
 
-    #Додаємо записи в базу
+    # Додаємо записи в базу
     for item in cards:
         category = Category.objects.get(id=12)
         manufacturer = 22
         external_category = 'stoly'
 
         try:
-        #Оновлюємо ціну
+            # Оновлюємо ціну
             product = Product.objects.filter(
                 external_id=item['prom'],
                 manufacturer_id=manufacturer,
@@ -537,8 +536,6 @@ def get_stoly_modul_lux():
                 price = ProductPrice.objects.filter(product=product.first())
                 index = 0
 
-                
-
                 for s in size_cards:
                     if s['id'] == item['id']:
                         curent_price = price[index]
@@ -548,17 +545,15 @@ def get_stoly_modul_lux():
 
                         index += 1
 
-                logger.info('old', product[0].name)
+                logger.info(f"old {product[0].name}")
 
-                
-
-            #Додаємо новий товар
+            # Додаємо новий товар
             else:
                 product = Product.objects.create(
-                    published=True,  
-                    external_id=item['prom'],  
+                    published=True,
+                    external_id=item['prom'],
                     external_category=external_category,
-                    manufacturer_id=manufacturer,  
+                    manufacturer_id=manufacturer,
                     name=item['name'],
                 )
 
@@ -580,17 +575,13 @@ def get_stoly_modul_lux():
                         )
 
                         prace_product.save()
-                        
+
                         main_price = False
 
-                
-                logger.info('new', item['name'])
-
-                
+                logger.info(f"new {item['name']}")
 
         except Exception as ex:
-            
-            logger.info(ex)
+            logger.exception(ex)
 
 
 def get_stoly_jam():
