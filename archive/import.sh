@@ -42,4 +42,5 @@ CONTAINER_TMP="/tmp/$(basename "$FULL_PATH")"
 docker cp "$FULL_PATH" "$CONTAINER:$CONTAINER_TMP"
 docker exec -t "$CONTAINER" pg_restore -v -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" --clean --if-exists "$CONTAINER_TMP"
 docker exec "$CONTAINER" rm "$CONTAINER_TMP"
-echo "Відновлення завершено успішно."
+
+echo "Відновлення завершено."
