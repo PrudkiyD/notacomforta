@@ -528,11 +528,15 @@ def get_stoly_modul_lux():
                     logger.info('Зчитано товар №%s: %s, розмір %s, ціна %s', prod_id, name, size, price)
 
     # Додаємо записи в базу
+    stock = []
+
     logger.info('Зчитано: товарів %s, цін %s', len(cards), len(size_cards))
     for item in cards:
         category = Category.objects.get(id=12)
         manufacturer = 22
-        external_category = 'stoly'
+        external_category = 'get_stoly_modul_lux'
+
+        change_category(manufacturer, 'stoly', item['prom'], external_category)
 
         try:
             # Оновлюємо ціну
@@ -556,6 +560,7 @@ def get_stoly_modul_lux():
                         index += 1
 
                 logger.info('Оновлено товар: %s (external_id=%s)', product[0].name, item['prom'])
+                stock.append(product[0].id)
 
             # Додаємо новий товар
             else:
@@ -589,11 +594,26 @@ def get_stoly_modul_lux():
                         main_price = False
 
                 logger.info('Додано товар: %s (id=%s)', item['name'], product.id)
+                stock.append(product.id)
 
         except Exception as ex:
             logger.exception('Помилка при обробці товару: %s (external_id=%s)', item.get('name'), item.get('prom'))
 
-    logger.info('get_stoly_modul_lux: імпорт завершено')
+    #Видаляємо товар якого немає в наявності
+    products = Product.objects.filter(external_category=external_category)
+
+    for product in products:
+
+        if product.id not in stock:
+            product.delete()
+
+            
+
+            logger.info('Видалено товар: %s (external_id=%s)', product.name, product.external_id)
+
+    logger.info('get_stoly_modul_lux: імпорт завершено, актуальних товарів: %s', len(stock))
+    
+
 
 
 def get_stoly_jam():
