@@ -24,3 +24,6 @@ jobs:
             docker compose up --build -d
             docker exec notacomforta_app python manage.py migrate --noinput
             docker exec notacomforta_app python manage.py collectstatic --noinput
+            # Прибираємо старі образи та кеш збірки, старший за 7 днів
+            docker image prune -f
+            docker builder prune -f --filter until=168h
