@@ -6,3 +6,8 @@ __pycache__
 venv
 staticfiles/
 media/
+archive/
+postgres_data/
+dump.json
+celerybeat-schedule*
+unused_media.json*

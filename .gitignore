@@ -29,7 +29,7 @@ notadb.sqlite3-journal
 notadb.sqlite3
 media/
 staticfiles/
-archive/
+archive/backup_data
 postgres_data/
 dump.json
 backup_data/
