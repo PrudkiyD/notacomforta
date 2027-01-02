@@ -77,7 +77,9 @@ def get_stiltsi_taburety_modul_lux():
     for item in cards:
         category = Category.objects.get(id=14)
         manufacturer = 22
-        external_category = 'stiltsi_taburety'
+        external_category = 'get_stiltsi_taburety_modul_lux'
+
+        change_category(manufacturer, 'stiltsi_taburety', item['prom'], external_category)
 
         try:
             # Оновлюємо ціну
