@@ -5,6 +5,7 @@ from celery.utils.log import get_task_logger
 from django.conf import settings
 from django.db.models import Count, Q
 
+from .media_cleanup import check_unused, delete_unused
 from .models import ProductImage
 
 logger = get_task_logger(__name__)
@@ -43,3 +44,15 @@ def log_product_images_count():
         "remote": remote,
         "files_in_media": files_in_media,
     }
+
+
+@shared_task
+def check_unused_media():
+    """Щодня шукає фото та прайси, які ніде не використовуються. Нічого не видаляє."""
+    return check_unused()
+
+
+@shared_task
+def delete_unused_media():
+    """Раз на 5 днів видаляє фото та прайси, які не використовуються щонайменше 5 днів."""
+    return delete_unused()

@@ -46,3 +46,17 @@ services:
     depends_on:
       - db
       - redis
+
+  beat:
+    build:
+      context: ../..
+      dockerfile: docker/dev/Dockerfile
+    container_name: notacomforta_beat
+    volumes:
+      - ../../:/app
+    env_file:
+      - ../../.env
+    command: celery -A notacomforta beat --loglevel=info
+    depends_on:
+      - db
+      - redis

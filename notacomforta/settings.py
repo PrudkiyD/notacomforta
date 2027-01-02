@@ -85,10 +85,21 @@ DATABASES = {
 CELERY_BROKER_URL = config("CELERY_BROKER_URL")
 CELERY_RESULT_BACKEND = config("CELERY_RESULT_BACKEND")
 
+# Час у розкладі нижче київський
+CELERY_TIMEZONE = "Europe/Kyiv"
+
 CELERY_BEAT_SCHEDULE = {
     "log-product-images-count-every-4-hours": {
         "task": "catalog.tasks.log_product_images_count",
         "schedule": crontab(minute=0, hour="*/4"),
+    },
+    "check-unused-media-every-day": {
+        "task": "catalog.tasks.check_unused_media",
+        "schedule": crontab(minute=0, hour=3),
+    },
+    "delete-unused-media-every-5-days": {
+        "task": "catalog.tasks.delete_unused_media",
+        "schedule": crontab(minute=30, hour=3, day_of_month="1,6,11,16,21,26"),
     },
 }
 
